@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TOMODACHI Mentor Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#ECEFED; --surface:#FFFFFF; --surface-2:#F6F7F5; --ink:#151515; --ink-2:#4E585C; --muted:#7A8488;
+  --line:#D6DBD8; --accent:#4F6E7A; --accent-soft:#DCE6EA; --good:#3F7350; --good-soft:#DDEBDF;
+  --warn:#9A7322; --warn-soft:#F3E8CC; --bad:#A9533F; --bad-soft:#F4DDD6; --chip:#E3E7E5;
+  --radius:10px; --font:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16191A; --surface:#1F2325; --surface-2:#262B2D; --ink:#ECEFEE; --ink-2:#B9C2C5; --muted:#8C979B;
+    --line:#343B3E; --accent:#8FB1BE; --accent-soft:#2A3A40; --good:#86BE95; --good-soft:#22362A;
+    --warn:#D9B566; --warn-soft:#3A3121; --bad:#E39A86; --bad-soft:#3E2722; --chip:#2C3234; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16191A; --surface:#1F2325; --surface-2:#262B2D; --ink:#ECEFEE; --ink-2:#B9C2C5; --muted:#8C979B;
+  --line:#343B3E; --accent:#8FB1BE; --accent-soft:#2A3A40; --good:#86BE95; --good-soft:#22362A;
+  --warn:#D9B566; --warn-soft:#3A3121; --bad:#E39A86; --bad-soft:#3E2722; --chip:#2C3234; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px;padding-block:20px 64px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand small{display:block;font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.brand h1{margin:2px 0 0;font-size:26px;line-height:1.2;font-weight:700;text-wrap:balance}
+.me{font-size:13px;color:var(--ink-2)}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:20px}
+nav.tabs button{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--muted);padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.notice{font-size:14px;color:var(--ink-2);background:var(--surface-2);border:1px dashed var(--line);border-radius:var(--radius);padding:12px 14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.neutral{background:var(--chip);color:var(--ink-2)}
+.muted{color:var(--muted)} .small{font-size:13px}
+h2{font-size:20px;margin:0 0 6px;text-wrap:balance} h3{font-size:16px;margin:0 0 8px}
+/* students */
+.students-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left}
+.card:hover{border-color:var(--ink-2)}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .name{font-size:17px;font-weight:700}
+.weeks{display:flex;gap:4px;flex-wrap:wrap}
+.wk{min-width:26px;height:26px;border-radius:6px;display:inline-grid;place-items:center;font-size:12px;font-weight:600;background:var(--chip);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.wk.done{background:var(--good);color:var(--surface)}
+.wk.now{outline:2px solid var(--ink);outline-offset:-2px;background:var(--surface)}
+.wk.expected{box-shadow:inset 0 -3px 0 var(--warn)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;color:var(--ink-2)}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;margin-bottom:14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--ink-2)}
+input[type=text],input[type=date],textarea,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:84px;resize:vertical}
+/* detail */
+.detail-head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.weekbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}
+.weekbar button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-weight:600;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums}
+.weekbar button.done{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.weekbar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.time{font-size:13px;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:8px 10px;margin-bottom:12px}
+.group{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}
+.check input{margin-top:4px;width:17px;height:17px;accent-color:var(--good);flex:none}
+.check .req{font-size:11px;font-weight:700;color:var(--bad);margin-left:6px}
+.check.ok span.t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.entries{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.entry{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2)}
+.entry .by{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.entry p{margin:4px 0 0;white-space:pre-wrap}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--chip)}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.confirm{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+/* curriculum + materials */
+.principles{display:grid;gap:8px;margin-bottom:16px}
+.cw{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:10px}
+.cw h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cw h3 .n{font-variant-numeric:tabular-nums;color:var(--accent)}
+.cw ul{margin:6px 0 0;padding-left:20px}
+.cw li{margin:2px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.matnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.matnav button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.matnav button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+article.doc{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;max-width:820px}
+article.doc h2{font-size:22px;margin-bottom:4px}
+article.doc .lead{color:var(--ink-2);margin:0 0 14px}
+article.doc h3{margin-top:22px}
+article.doc ul,article.doc ol{padding-left:22px}
+article.doc li{margin:4px 0}
+.tbl{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th{text-align:left;background:var(--ink);color:var(--bg);font-weight:600;padding:8px 10px}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:var(--surface-2)}
+.tip{background:var(--accent-soft);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+.warnbox{background:var(--bad-soft);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+.script{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px;position:relative}
+.script .lab{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:2px}
+.script .copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 8px}
+.script p{margin:0;white-space:pre-wrap;padding-right:56px}
+.links a{color:var(--accent);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.stat .k{font-size:12px;color:var(--muted);font-weight:600}
+.stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .s{font-size:12px;color:var(--ink-2)}
+.upcoming{margin-bottom:16px}
+.uprow{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.uprow:last-child{border-bottom:0}
+.uprow .d{font-variant-numeric:tabular-nums;font-weight:600;min-width:118px}
+.section{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.section h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+form.inline{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin:10px 0}
+input[type=number],input[type=time]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td input[type=date]{padding:3px 6px;font-size:13px;width:auto}
+.linkbtn{appearance:none;border:0;background:none;color:var(--bad);font:inherit;font-size:12px;cursor:pointer;padding:0}
+.profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.card .note{font-size:13px;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:4px 8px}
+@media (prefers-reduced-motion:no-preference){.card,.btn{transition:border-color .15s}}
+</style>
+<style>
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chips button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.stat .k{font-size:12px;color:var(--muted);font-weight:600}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .s{font-size:12px;color:var(--ink-2)}
+.group-h{display:flex;align-items:baseline;gap:10px;margin:22px 0 8px}
+.group-h h2{font-size:18px;margin:0}
+.group-h span{font-size:13px;color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.srow{appearance:none;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(130px,1fr) minmax(150px,1.2fr) minmax(150px,1.2fr);gap:6px 18px;align-items:center;cursor:pointer;width:100%}
+.srow:hover{border-color:var(--ink-2)}
+.srow .nm{font-size:17px;font-weight:700;line-height:1.3}
+.srow .tm{font-size:14px;font-weight:700;color:var(--accent)}
+.srow .mt{font-size:12px;color:var(--muted)}
+.srow .lab{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.srow .val{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--good)}
+@media (max-width:720px){.srow{grid-template-columns:1fr 1fr}.srow .c1{grid-column:1 / -1}}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;background:var(--chip);color:var(--ink-2)}
+.badge.arthur{background:var(--accent-soft);color:var(--accent)}
+.due-soon{color:var(--warn)} .due-late{color:var(--bad)}
+.big{font-size:24px}
+.slot{font-size:16px;font-weight:600;color:var(--accent)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 4px}
+.fact{background:var(--surface-2);border-radius:8px;padding:10px 12px}
+.fact .k{font-size:12px;color:var(--muted);font-weight:600}
+.fact .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.section{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+.section h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sub{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:12px 0 4px}
+form.inline{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin:8px 0 4px}
+input[type=number],input[type=time]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td input{padding:3px 6px !important;font-size:13px;width:auto !important}
+tr.past td{color:var(--muted)}
+tr.today td{background:var(--accent-soft) !important;font-weight:600}
+.linkbtn{appearance:none;border:0;background:none;color:var(--bad);font:inherit;font-size:12px;cursor:pointer;padding:0}
+.minibtn{padding:2px 8px;font-size:12px}
+.profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.link-panel{margin-bottom:16px}
+.link-panel .lrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+.link-panel .lrow:last-child{border-bottom:0}
+.inline-l{flex-direction:row !important;align-items:center;gap:8px}
+.mine-head{margin-bottom:14px}
+.mine-head .hello{font-size:24px;font-weight:700}
+</style>
+
+<style>
+.topright{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.langsw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.langsw button{appearance:none;border:0;background:none;padding:5px 11px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
+.langsw button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.signin{max-width:460px;margin:40px auto}
+.signin h2{margin-top:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><small id="brand-sub">TOMODACHI</small><h1 data-t="appTitle">토모다치 멘토 보드</h1></div>
+    <div class="topright">
+      <div class="langsw" role="group" aria-label="Language"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button></div>
+      <span class="me" id="me"></span>
+      <button class="btn minibtn" type="button" id="signout" hidden data-t="signOut">로그아웃</button>
+    </div>
+  </header>
+
+  <!-- SIGN IN -->
+  <section id="signin" class="panel signin" hidden>
+    <h2 data-t="signInTitle">로그인</h2>
+    <p data-t="signInBody">구글 계정으로 로그인해 주세요. 수강생은 멘토에게 알려준 구글 이메일로 로그인하면 자기 수업 일정과 수강료를 볼 수 있어요.</p>
+    <button class="btn primary" type="button" id="signin-btn" data-t="signInBtn">구글로 로그인</button>
+    <p class="small muted" id="signin-err"></p>
+  </section>
+
+  <nav class="tabs" role="tablist" id="tabs" hidden>
+    <button role="tab" data-tab="mine" aria-selected="false" hidden data-t="tabMine">내 수강 현황</button>
+    <button role="tab" data-tab="students" aria-selected="true" class="owner-only" data-t="tabStudents">수강생</button>
+    <button role="tab" data-tab="money" aria-selected="false" class="owner-only" data-t="tabMoney">수강료</button>
+    <button role="tab" data-tab="curriculum" aria-selected="false" data-t="tabCurr">커리큘럼</button>
+    <button role="tab" data-tab="materials" aria-selected="false" data-t="tabMat">자료실</button>
+  </nav>
+  <div id="db-status" class="notice" hidden></div>
+
+  <section id="tab-mine" hidden><div id="mine"></div></section>
+
+  <section id="tab-students" hidden>
+    <div id="list-view">
+      <div class="chips" id="mfilter">
+        <button type="button" data-m="all" aria-pressed="true" data-t="fAll">전체</button>
+        <button type="button" data-m="Muki" aria-pressed="false" data-t="fMuki">Muki 수강생</button>
+        <button type="button" data-m="Arthur" aria-pressed="false" data-t="fArthur">Arthur 수강생</button>
+      </div>
+      <div class="sum" id="summary"></div>
+      <div id="groups"></div>
+      <div class="rowbtns" style="margin-top:18px">
+        <button class="btn" id="show-add" type="button" data-t="addStudent">수강생 추가</button>
+        <label class="btn" for="import-file" data-t="importBtn">백업 불러오기</label>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button class="btn" id="export-btn" type="button" data-t="exportBtn">백업 저장</button>
+      </div>
+      <form class="add panel" id="add-form" hidden>
+        <label class="f"><span data-t="lName">이름</span><input type="text" id="add-name" required maxlength="40"></label>
+        <label class="f"><span data-t="lDay">정기 수업 요일</span><select id="add-day"></select></label>
+        <label class="f"><span data-t="lTime">시간</span><input type="time" id="add-time" value="11:00"></label>
+        <label class="f"><span data-t="lStart">첫 수업일</span><input type="date" id="add-start"></label>
+        <label class="f"><span data-t="lMentor">담당 멘토</span><input type="text" id="add-mentor" maxlength="40" list="mentor-list" value="Muki"></label>
+        <div class="rowbtns"><button class="btn primary" type="submit" data-t="add">추가</button><button class="btn" type="button" id="add-cancel" data-t="cancel">취소</button></div>
+      </form>
+      <datalist id="mentor-list"><option value="Muki"></option><option value="Arthur"></option></datalist>
+      <datalist id="account-list"><option value="Cash"></option><option value="Muki"></option><option value="TOMODACHI"></option></datalist>
+    </div>
+
+    <div id="detail-view" hidden>
+      <button class="btn" type="button" id="back" data-t="back">← 수강생 목록</button>
+      <div class="panel" style="margin-top:12px">
+        <div class="detail-head">
+          <div><h2 id="d-name" class="big"></h2><div class="slot" id="d-slot"></div></div>
+          <div class="rowbtns" id="d-status"></div>
+        </div>
+        <div class="facts" id="d-facts"></div>
+
+        <div class="section">
+          <h3><span data-t="secFees">수강료</span><span class="small muted" id="pay-total"></span></h3>
+          <div class="sub" data-t="subDue">납부 예정</div>
+          <div class="tbl"><table id="due-table"></table></div>
+          <form class="inline" id="due-form">
+            <label class="f"><span data-t="lDueDate">예정일</span><input type="date" id="due-date" required></label>
+            <label class="f"><span data-t="lAmount">금액 ($)</span><input type="number" id="due-amount" min="0" step="0.01" required></label>
+            <label class="f"><span data-t="lMemo">메모</span><input type="text" id="due-label" maxlength="120"></label>
+            <button class="btn" type="submit" data-t="addDue">예정 추가</button>
+          </form>
+          <div class="sub" data-t="subPaid">받은 기록</div>
+          <div class="tbl"><table id="pay-table"></table></div>
+          <form class="inline" id="pay-form">
+            <label class="f"><span data-t="lPaidDate">받은 날짜</span><input type="date" id="pay-date" required></label>
+            <label class="f"><span data-t="lAmount">금액 ($)</span><input type="number" id="pay-amount" min="0" step="0.01" required></label>
+            <label class="f"><span data-t="lAccount">받은 방법</span><input type="text" id="pay-account" maxlength="40" list="account-list" value="Cash"></label>
+            <label class="f arthur-only"><span data-t="lComm">커미션 ($)</span><input type="number" id="pay-comm" min="0" step="0.01"></label>
+            <label class="f arthur-only"><span data-t="lCommDate">커미션 받은 날</span><input type="date" id="pay-comm-date"></label>
+            <label class="f"><span data-t="lNote">특이사항</span><input type="text" id="pay-note" maxlength="300"></label>
+            <button class="btn" type="submit" data-t="addPaid">받은 기록 추가</button>
+          </form>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secSched">수업 일정</span><span class="small muted" id="sched-hint"></span></h3>
+          <div class="tbl"><table id="sched-table"></table></div>
+          <form class="inline" id="sched-form">
+            <label class="f"><span data-t="lWeek">주차</span><select id="sched-week"></select></label>
+            <label class="f"><span data-t="lDate">날짜</span><input type="date" id="sched-date" required></label>
+            <label class="f"><span data-t="lTime">시간</span><input type="time" id="sched-time"></label>
+            <label class="f"><span data-t="lMemo">메모</span><input type="text" id="sched-note" maxlength="200"></label>
+            <button class="btn" type="submit" data-t="addSched">일정 추가</button>
+          </form>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secWeeks">주차별 체크리스트와 진행 기록</span></h3>
+          <div class="weekbar" id="weekbar"></div>
+          <div class="two">
+            <div>
+              <h3 id="w-title"></h3>
+              <div class="time" id="w-time"></div>
+              <div id="w-checks"></div>
+              <div class="rowbtns" style="margin-top:14px"><button class="btn primary" type="button" id="w-done"></button><span class="small muted" id="w-done-hint"></span></div>
+            </div>
+            <div>
+              <form id="entry-form" class="panel" style="padding:12px">
+                <label class="f" for="entry-text" data-t="entryLabel">진행 기록 (이번 주에 한 것, 피드백, 다음 주에 볼 것)</label>
+                <textarea id="entry-text" maxlength="4000"></textarea>
+                <div class="rowbtns" style="margin-top:8px">
+                  <label class="btn" for="entry-photos" data-t="addPhoto">사진 추가</label>
+                  <input type="file" id="entry-photos" accept="image/*" multiple hidden>
+                  <span class="small muted" id="photo-count"></span>
+                  <button class="btn primary" type="submit" style="margin-left:auto" data-t="postEntry">기록 올리기</button>
+                </div>
+              </form>
+              <div class="entries" id="entries"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secInfo">정보</span></h3>
+          <div class="profile">
+            <label class="f"><span data-t="lDay">정기 수업 요일</span><select id="d-day"></select></label>
+            <label class="f"><span data-t="lTime">시간</span><input type="time" id="d-time"></label>
+            <label class="f"><span data-t="lStart">첫 수업일</span><input type="date" id="d-start"></label>
+            <label class="f"><span data-t="lMentor">담당 멘토</span><input type="text" id="d-mentor" maxlength="40" list="mentor-list"></label>
+            <label class="f"><span data-t="lContact">연락처</span><input type="text" id="d-contact" maxlength="120"></label>
+            <label class="f"><span data-t="lState">상태</span><select id="d-state"><option value="active" data-t="stActive">진행 중</option><option value="waiting" data-t="stWaiting">시작 전</option><option value="paused" data-t="stPaused">일시 중지</option><option value="graduated" data-t="stGrad">수료</option></select></label>
+          </div>
+          <label class="f" style="margin-top:10px"><span data-t="lPrivNote">특이사항 (Muki만 봐요)</span><textarea id="d-note" maxlength="2000" style="min-height:60px"></textarea></label>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secAccess">수강생 본인 보기</span></h3>
+          <p class="small muted" data-t="accessHelp">수강생의 구글 이메일을 적으면, 그 수강생은 같은 주소로 로그인해서 자기 일정·진행 주차·수강료만 볼 수 있어요. 특이사항, 받은 방법, 커미션, 진행 기록은 보이지 않아요.</p>
+          <form class="inline" id="access-form">
+            <label class="f"><span data-t="lGEmail">수강생 구글 이메일</span><input type="email" id="d-email" maxlength="200" placeholder="name@gmail.com"></label>
+            <button class="btn" type="submit" data-t="saveAccess">저장</button>
+          </form>
+          <div class="small" id="access-state"></div>
+        </div>
+
+        <div class="rowbtns" style="margin-top:18px"><span id="del-zone"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-money" hidden>
+    <h2 data-t="tabMoney">수강료</h2>
+    <div class="rowbtns" style="margin-bottom:12px">
+      <label class="f inline-l"><span data-t="lMentorShort">멘토</span><select id="money-mentor"><option value="all" data-t="fAll">전체</option><option value="Muki">Muki</option><option value="Arthur">Arthur</option></select></label>
+      <label class="f inline-l"><span data-t="lPeriod">기간</span><select id="money-month"></select></label>
+    </div>
+    <div class="sum" id="money-sum"></div>
+    <h3 data-t="subDue">납부 예정</h3>
+    <div class="tbl"><table id="money-due"></table></div>
+    <h3 style="margin-top:18px" data-t="subPaid">받은 기록</h3>
+    <div class="tbl"><table id="money-table"></table></div>
+  </section>
+
+  <section id="tab-curriculum" hidden>
+    <h2 data-t="currTitle">토모다치 수강 일정</h2>
+    <div class="principles owner-only">
+      <div class="notice" data-t="p1"></div>
+      <div class="notice" data-t="p2"></div>
+      <div class="notice" data-t="p3"></div>
+    </div>
+    <div id="curr"></div>
+  </section>
+
+  <!-- MATERIALS -->
+  <section id="tab-materials" hidden>
+    <h2 data-t="matTitle">자료실</h2>
+    <p class="muted small" style="margin-top:0" data-t="matLead">교육할 때 같이 보는 자료예요. 수강생에게 보여줘도 되게 썼어요.</p>
+    <div class="matnav" id="matnav">
+      <button type="button" aria-pressed="true" data-doc="photo" data-t="mPhoto">타투 사진 잘 찍는 법</button>
+      <button type="button" aria-pressed="false" data-doc="upload" data-t="mUpload">업로드 세팅·주의사항</button>
+      <button type="button" aria-pressed="false" data-doc="tension" data-t="mTension">부위별 텐션</button>
+      <button type="button" aria-pressed="false" data-doc="dm" data-t="mDm">DM 상담 매뉴얼</button>
+      <button type="button" aria-pressed="false" data-doc="links" data-t="mLinks">다른 자료</button>
+    </div>
+
+    <article class="doc" data-docid="photo" data-lang="ko">
+      <h2>타투 사진 잘 찍는 법</h2>
+      <p class="lead">사진은 포트폴리오이자 다음 손님을 데려오는 광고예요. 실제와 같은 색과 선이 보이게, 매번 같은 조건으로 찍어요.</p>
+      <h3>언제 찍나요</h3>
+      <ul>
+        <li><b>완성 직후, 덮기 전에</b> 찍어요. 그린솝으로 닦고, 번들거리지 않게 바세린을 종이타월로 가볍게 눌러 닦아요.</li>
+        <li>붉은 기가 심하면 몇 분 쉬었다가 찍어요.</li>
+        <li><b>아문 사진(4~6주 뒤)</b>을 꼭 받아요. 진짜 실력은 힐드 사진에서 보여요.</li>
+      </ul>
+      <h3>빛</h3>
+      <ul>
+        <li>창가의 <b>간접 자연광</b>이 가장 좋아요. 직사광선은 그림자와 반사가 생겨요.</li>
+        <li>링라이트는 정면에서 비추면 피부에 동그란 반사가 생겨요. 살짝 비스듬히 두거나 디퓨저를 써요.</li>
+        <li>여러 조명을 섞지 않아요. 색온도가 섞이면 잉크 색이 달라 보여요. 샵 조명은 주광색(5000~5600K)으로 맞춰두면 좋아요.</li>
+      </ul>
+      <h3>배경과 정리</h3>
+      <ul>
+        <li>단색 배경을 써요. 장갑, 랩, 휴지, 잉크캡, 피 묻은 타월이 화면에 나오지 않게 치워요.</li>
+        <li>손님 옷과 소품이 타투를 가리지 않게 정리해요.</li>
+      </ul>
+      <h3>각도와 구도</h3>
+      <ul>
+        <li>렌즈를 <b>타투 면과 평행</b>하게 둬요. 비스듬히 찍으면 원이 타원이 되고 직선이 휘어 보여요.</li>
+        <li>팔, 다리처럼 굽은 부위는 정면 1장에 좌우 1장씩, 모두 3장을 찍어요.</li>
+        <li>몸 전체에서 위치가 보이는 배치 사진 1장, 선이 보이는 디테일 1장을 같이 찍어요.</li>
+      </ul>
+      <h3>휴대폰 설정</h3>
+      <ul>
+        <li><b>1배나 2배 렌즈</b>를 써요. 0.5배 광각은 가장자리가 휘어요.</li>
+        <li>타투를 눌러 초점을 맞추고, 노출을 살짝 내려 밝은 부분이 하얗게 날아가지 않게 해요.</li>
+        <li>격자선을 켜서 수평을 맞춰요.</li>
+        <li>자동 보정이 피부색이나 잉크 색을 바꾸면 그 기능을 꺼요.</li>
+      </ul>
+      <h3>보정</h3>
+      <ul>
+        <li>밝기, 대비, 수평 정도만 손봐요. 붉은 기를 살짝 줄이는 것까지는 괜찮아요.</li>
+        <li><b>잉크 색이나 선을 실제와 다르게 보이게 하는 보정은 하지 않아요.</b> 손님 기대치가 달라지고 신뢰를 잃어요.</li>
+        <li>같은 보정 프리셋을 계속 써서 피드 톤을 맞춰요.</li>
+      </ul>
+      <h3>영상과 릴스</h3>
+      <ul>
+        <li>세로(9:16)로, 타투를 천천히 돌려가며 3~5초 찍어요.</li>
+        <li>시작, 스텐실 과정, 완성 장면은 멘토가 옆에서 같이 찍어줘요.</li>
+      </ul>
+      <div class="warnbox"><b>손님 동의</b>: 얼굴이나 신분이 드러나는 사진, 손님 계정 태그는 동의를 받은 경우에만 올려요.</div>
+      <h3>촬영 체크리스트</h3>
+      <ul>
+        <li>☐ 번들거림 닦음 · 주변 정리</li>
+        <li>☐ 간접광, 조명 한 종류</li>
+        <li>☐ 정면 · 좌우 · 배치 · 디테일</li>
+        <li>☐ 1배·2배 렌즈, 초점과 노출 확인</li>
+        <li>☐ 아문 사진 요청 날짜 기록</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="upload" data-lang="ko" hidden>
+      <h2>업로드 세팅 추천과 주의사항</h2>
+      <p class="lead">인스타그램 기준이에요. 기능과 권장 비율은 인스타 업데이트에 따라 바뀔 수 있으니 올리기 전에 미리보기로 잘리는 부분을 꼭 확인해요.</p>
+      <h3>계정 세팅</h3>
+      <ul>
+        <li><b>프로페셔널 계정(크리에이터나 비즈니스)</b>으로 바꿔요. 인사이트와 연락처 버튼을 쓸 수 있어요.</li>
+        <li><b>이름 칸</b>에 검색될 단어를 넣어요. 예: “Melbourne fine line tattoo”. 이름 칸은 검색에 걸려요.</li>
+        <li><b>소개</b>에 스타일, 지역, 예약 방법, 샵 계정(@토모다치 계정)을 적어요.</li>
+        <li><b>링크</b>에는 부킹 페이지를 걸어요.</li>
+        <li>하이라이트를 정리해요: 예약 방법, 애프터케어, 힐드, 플래시.</li>
+      </ul>
+      <h3>게시물 세팅</h3>
+      <div class="tbl"><table>
+        <tr><th>형식</th><th>추천</th><th>메모</th></tr>
+        <tr><td>피드 사진</td><td>세로형 (4:5, 1080×1350 등)</td><td>피드에서 가장 크게 보여요. 프로필 그리드에서는 위아래가 잘릴 수 있으니 미리보기로 확인해요</td></tr>
+        <tr><td>릴스</td><td>9:16 (1080×1920)</td><td>커버 사진을 따로 골라요. 그리드에서는 가운데만 보여요</td></tr>
+        <tr><td>여러 장(캐러셀)</td><td>1 완성 정면 → 2 디테일 → 3 배치 → 4 플래시나 과정 → 마지막 힐드</td><td>첫 장이 제일 중요해요</td></tr>
+      </table></div>
+      <h3>캡션과 태그</h3>
+      <ul>
+        <li>첫 줄에 핵심을 써요: 디자인, 스타일, 부위·크기. 예: “Fine line rabbit, inner forearm, 6 cm”.</li>
+        <li>마지막 줄에 예약 안내를 넣어요: “Bookings open · link in bio”.</li>
+        <li>해시태그는 핵심 몇 개만 정확하게 써요. 지역 태그보다 <b>스타일·소재 태그</b>(#finelinetattoo, #flowertattoo 등)가 유입에 더 도움이 돼요. 너무 많으면 스팸처럼 보여요.</li>
+        <li>위치 태그를 달고, 샵 계정과는 <b>콜라보 게시물</b>로 같이 올려요. 양쪽 팔로워에게 함께 보여요.</li>
+      </ul>
+      <h3>올리는 리듬</h3>
+      <ul>
+        <li>주 2~3회처럼 꾸준히 올려요. 견습 기간에는 매주 최소 1개가 필수예요.</li>
+        <li>인사이트에서 팔로워가 많이 접속하는 시간을 보고 그 시간에 올려요.</li>
+        <li>같은 보정 톤을 유지해요.</li>
+      </ul>
+      <h3>주의사항</h3>
+      <ul>
+        <li><b>손님 동의</b> 없이 얼굴이나 신상을 올리거나 계정을 태그하지 않아요.</li>
+        <li><b>남의 작업과 플래시를 무단으로 쓰지 않아요.</b> 레퍼런스를 썼다면 출처를 확인해요.</li>
+        <li><b>보정으로 색이나 선을 실제와 다르게 만들지 않아요.</b></li>
+        <li>인조 피부 작업은 인조 피부라고 적어요. 나중에 신뢰 문제가 생기지 않아요.</li>
+        <li>견습생 표시는 샵 방침을 따라요.</li>
+        <li>비즈니스 계정은 릴스에 쓸 수 있는 음악이 제한돼요. 인스타 음악 라이브러리에서 쓸 수 있는 곡을 골라요.</li>
+        <li>가격 공개 여부와 DM 답장 시간은 샵 기준을 따라요.</li>
+      </ul>
+      <h3>업로드 체크리스트</h3>
+      <ul>
+        <li>☐ 비율·잘림 미리보기 확인</li>
+        <li>☐ 첫 줄 캡션 · 예약 안내</li>
+        <li>☐ 스타일 태그 · 위치 · 샵 콜라보</li>
+        <li>☐ 손님 동의 확인</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="tension" data-lang="ko" hidden>
+      <h2>부위별로 다른 텐션 잡는 법</h2>
+      <p class="lead">텐션은 피부를 팽팽하게 고정해서 니들이 매번 같은 깊이로 들어가게 하는 거예요. 부위와 사람마다 달라서, 멘토가 실제로 잡는 걸 먼저 보여주고 따라 하게 해요.</p>
+      <h3>텐션이 틀리면 생기는 일</h3>
+      <div class="tbl"><table>
+        <tr><th>상태</th><th>결과</th></tr>
+        <tr><td>너무 약함</td><td>피부가 니들을 따라 움직여요. 라인이 흔들리고 깊이가 들쑥날쑥해져요</td></tr>
+        <tr><td>너무 셈</td><td>늘어난 상태로 그려져서, 놓으면 도안이 찌그러져요. 손님이 아프고 멍이 들 수 있어요</td></tr>
+      </table></div>
+      <h3>기본 잡는 법</h3>
+      <ol>
+        <li><b>세 점 텐션</b>: 기계를 잡지 않은 손의 엄지와 검지로 니들 앞뒤 피부를 벌리고, 기계 잡은 손의 새끼손가락이나 손날로 한 점을 더 눌러 고정해요.</li>
+        <li><b>방향</b>: 라인이 나아가는 방향의 앞뒤로 당겨요. 곡선은 진행하면서 손을 계속 옮겨요.</li>
+        <li><b>자세로 펴기</b>: 손님 자세만 바꿔도 피부가 펴지는 부위가 많아요. 팔을 펴거나 머리 위로 올리는 식이에요.</li>
+        <li><b>넓은 부위</b>는 손바닥 전체로 넓게 펴요. 필요하면 손님이 직접 잡아줘요.</li>
+        <li>텐션을 풀었을 때 모양이 어떤지 중간중간 확인해요.</li>
+      </ol>
+      <h3>부위별 정리</h3>
+      <div class="tbl"><table>
+        <tr><th>부위</th><th>피부 특징</th><th>텐션과 자세</th></tr>
+        <tr><td>팔 안쪽</td><td>얇고 부드러워요</td><td>팔을 펴고 손바닥을 위로. 약하게 넓게 당기고, 전압과 깊이는 낮게</td></tr>
+        <tr><td>팔 바깥쪽 · 전완 바깥</td><td>비교적 단단해요</td><td>기본 세 점 텐션. 초보 연습에 좋은 부위</td></tr>
+        <tr><td>손목</td><td>얇고 뼈와 힘줄이 있어요</td><td>손목을 받쳐 고정하고, 힘줄 위는 짧게 끊어서</td></tr>
+        <tr><td>손 · 손가락</td><td>두껍고 잉크가 잘 빠져요</td><td>손가락을 쭉 펴서 고정. 빠지기 쉬워서 터치업을 미리 안내. 견습 단계에서는 피하는 걸 추천</td></tr>
+        <tr><td>팔꿈치 · 무릎</td><td>주름이 많고 두꺼워요</td><td>굽혔다 폈다 하며 주름을 펴서 작업. 자세를 바꿔가며</td></tr>
+        <tr><td>어깨 · 등</td><td>넓고 단단해요</td><td>손바닥으로 넓게. 등은 엎드려서 팔을 앞으로 뻗게</td></tr>
+        <tr><td>갈비뼈 · 옆구리</td><td>얇고 숨 쉴 때 움직여요</td><td>팔을 머리 위로. 숨을 내쉴 때 작업하고, 넓게 고정. 통증이 큰 부위라 쉬는 시간을 자주</td></tr>
+        <tr><td>배</td><td>부드럽고 잘 늘어나요</td><td>누운 자세에서 넓고 단단하게. 놓았을 때 모양을 자주 확인</td></tr>
+        <tr><td>허벅지</td><td>앞은 단단하고 안쪽은 부드럽고 예민해요</td><td>앞쪽은 기본 텐션. 안쪽은 넓게 펴고 약하게</td></tr>
+        <tr><td>종아리 · 정강이</td><td>정강이뼈 위는 얇아요</td><td>종아리는 근육에 힘을 빼게 하고, 뼈 위는 짧게</td></tr>
+        <tr><td>발등 · 발목</td><td>얇고 뼈와 힘줄이 있고 잘 빠져요</td><td>발끝을 당기거나 펴서 고정. 짧게 끊어서</td></tr>
+        <tr><td>목 · 쇄골</td><td>얇고 예민하고 잘 움직여요</td><td>고개를 반대쪽으로 돌려 피부를 펴요. 쇄골 위는 짧게</td></tr>
+      </table></div>
+      <div class="tip"><b>스텐실과 같이 보기</b>: 스텐실은 손님이 평소 자세일 때 확인하고, 작업할 때는 텐션으로 피부를 펴요. 둘 사이 모양 차이를 수강생이 직접 보게 해줘요.</div>
+      <h3>교육 체크리스트</h3>
+      <ul>
+        <li>☐ 멘토 시연을 보고 세 점 텐션 따라 하기</li>
+        <li>☐ 인조 피부를 곡면(팔 모형, 과일 등)에 감아서 연습</li>
+        <li>☐ 부위 3곳 이상에서 손님 자세 잡아보기</li>
+        <li>☐ 텐션 풀었을 때 도안 모양 확인하기</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="dm" data-lang="ko" hidden>
+      <h2>DM 상담 매뉴얼</h2>
+      <p class="lead">목표는 세 가지예요. 빠르고 친절하게 답하고, 필요한 정보를 한 번에 받고, 예약까지 끝내는 거예요. 손님 대부분이 영어를 쓰니 예시는 영어와 한국어를 같이 넣었어요.</p>
+      <h3>기본 원칙</h3>
+      <ul>
+        <li><b>24시간 안에</b> 답해요. 바로 못 하면 “확인하고 내일 답장드릴게요” 한 줄이라도 먼저 보내요.</li>
+        <li>질문은 <b>한 번에 묶어서</b> 보내요. 하나씩 묻고 기다리면 대화가 길어지고 손님이 떠나요.</li>
+        <li>가격, 예약금, 취소 규정은 <b>샵 기준 그대로</b> 안내해요. 혼자 정해서 약속하지 않아요.</li>
+        <li>의학적인 질문(약, 피부 질환, 임신 등)에는 단정하지 말고 의사와 상의하라고 안내해요.</li>
+      </ul>
+      <h3>상담 순서</h3>
+      <ol>
+        <li>인사와 감사</li>
+        <li>정보 받기: 도안이나 레퍼런스, 크기(cm), 부위, 블랙·컬러, 희망 날짜, 첫 타투인지, 피부 상태와 알레르기</li>
+        <li>내 스타일과 맞는지, 가능한지 판단</li>
+        <li>가격 범위와 예약금 안내</li>
+        <li>날짜 확정과 예약금 받기</li>
+        <li>전날 리마인드와 시술 전 안내</li>
+        <li>시술 후 애프터케어 안내와 아문 사진 요청</li>
+      </ol>
+      <h3>메시지 예시</h3>
+      <div class="scripts-box"></div>
+      <h3>이럴 땐 이렇게</h3>
+      <div class="tbl"><table>
+        <tr><th>상황</th><th>대응</th></tr>
+        <tr><td>다른 작가 타투를 그대로 해달라고 할 때</td><td>그대로는 안 된다고 정중히 말하고, 좋아하는 요소를 살려 내 스타일로 새로 그려주겠다고 제안해요</td></tr>
+        <tr><td>내 스타일과 안 맞을 때</td><td>억지로 받지 말고, 맞는 동료 작가를 추천해요. 샵 안에서 연결해도 좋아요</td></tr>
+        <tr><td>너무 작은 크기에 디테일이 많을 때</td><td>시간이 지나면 선이 번져 뭉개질 수 있다고 설명하고, 크기를 키우거나 디테일을 줄이자고 제안해요</td></tr>
+        <tr><td>가격만 물어볼 때</td><td>크기·부위·스타일에 따라 다르다고 하고, 필요한 정보 세 가지(사진, 크기, 부위)를 같이 요청해요</td></tr>
+        <tr><td>할인을 요구할 때</td><td>샵 기준을 안내해요. 대신 크기나 디테일을 조절해서 예산에 맞추는 방법을 제안해요</td></tr>
+        <tr><td>손, 목, 얼굴이 첫 타투일 때</td><td>샵 방침에 따라 안내해요. 잉크가 잘 빠지고 눈에 잘 띄는 부위라는 점을 설명해요</td></tr>
+        <tr><td>나이가 의심될 때</td><td>만 18세 미만은 시술하지 않아요. 상담 단계에서 나이를 확인하고, 당일 신분증을 확인해요</td></tr>
+        <tr><td>노쇼, 당일 취소</td><td>예약할 때 안내한 취소 규정대로 처리해요. 감정적으로 답하지 않아요</td></tr>
+      </table></div>
+      <div class="warnbox"><b>보내지 않는 것</b>: 다른 작가나 샵을 깎아내리는 말, 확인되지 않은 가격이나 일정 약속, 의학적인 단정, 손님 개인정보를 다른 사람에게 전달하는 것.</div>
+      <h3>DM 체크리스트</h3>
+      <ul>
+        <li>☐ 레퍼런스 · 크기 · 부위 · 컬러 · 날짜 받음</li>
+        <li>☐ 가격 범위 · 예약금 · 취소 규정 안내</li>
+        <li>☐ 예약 날짜 확정 · 예약금 확인</li>
+        <li>☐ 전날 리마인드 · 시술 전 안내 보냄</li>
+        <li>☐ 시술 후 애프터케어 · 아문 사진 요청</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="links" data-lang="ko" hidden>
+      <h2>다른 자료</h2>
+      <ul class="links">
+        <li><a href="https://claude.ai/artifact/BvnzkPdoi2v8TjGhxBLaKP" target="_blank" rel="noopener">타투 견습생 이론 교재</a> (한국어·영어 탭, 퀴즈와 실습 체크 포함)</li>
+        <li>1주차 이론 수업용 PPT: Muki의 맥 <code>바탕화면/apprentice ppt design/TOMODACHI_Theory_Deck_EN.pptx</code></li>
+        <li>수강생 배포용 PDF (퀴즈 제외): <code>TOMODACHI_Apprentice_Handbook_EN.pdf</code>, <code>TOMODACHI_견습생_이론교재_KO.pdf</code></li>
+      </ul>
+      <p class="small muted">아직 없는 자료: 부킹 페이지 만들기, 손님 응대(실제 상담), 프라이싱, 릴스 업로드, 스킨타입별 주의사항. 9~15주차 필수 교육 자료예요.</p>
+    </article>
+      <article class="doc" data-docid="photo" data-lang="en" hidden>
+      <h2>Taking great tattoo photos</h2>
+      <p class="lead">Your photos are your portfolio and the ad that brings in your next client. Show the real colours and lines, and shoot under the same conditions every time.</p>
+      <h3>When to shoot</h3>
+      <ul>
+        <li><b>Right after finishing, before covering.</b> Clean with green soap, then blot the Vaseline off with paper towel so it isn't shiny.</li>
+        <li>If the skin is very red, wait a few minutes.</li>
+        <li><b>Always ask for a healed photo (4–6 weeks later).</b> Healed work is where your real skill shows.</li>
+      </ul>
+      <h3>Light</h3>
+      <ul>
+        <li><b>Indirect daylight</b> by a window is best. Direct sun makes harsh shadows and glare.</li>
+        <li>A ring light straight on leaves a round reflection on skin. Angle it slightly or use a diffuser.</li>
+        <li>Don't mix light sources. Mixed colour temperatures change how the ink looks. Daylight bulbs (5000–5600K) are ideal.</li>
+      </ul>
+      <h3>Background</h3>
+      <ul>
+        <li>Use a plain background. Keep gloves, wrap, tissues, ink caps and bloody towels out of the frame.</li>
+        <li>Move clothing and accessories away from the tattoo.</li>
+      </ul>
+      <h3>Angle and framing</h3>
+      <ul>
+        <li>Hold the lens <b>parallel to the tattoo</b>. At an angle, circles turn into ovals and straight lines bend.</li>
+        <li>On curved areas like arms and legs, take three: straight on, then one from each side.</li>
+        <li>Add one placement shot that shows where it sits on the body, and one detail shot of the lines.</li>
+      </ul>
+      <h3>Phone settings</h3>
+      <ul>
+        <li>Use the <b>1× or 2× lens</b>. The 0.5× wide lens distorts the edges.</li>
+        <li>Tap to focus on the tattoo and lower the exposure slightly so highlights don't blow out.</li>
+        <li>Turn on the grid to keep it level.</li>
+        <li>If auto-enhance changes skin or ink colour, turn it off.</li>
+      </ul>
+      <h3>Editing</h3>
+      <ul>
+        <li>Only adjust brightness, contrast and straightness. Toning down redness a little is fine.</li>
+        <li><b>Never edit ink colour or lines to look different from real life.</b> It sets the wrong expectations and costs trust.</li>
+        <li>Use the same preset every time so your feed looks consistent.</li>
+      </ul>
+      <h3>Video and Reels</h3>
+      <ul>
+        <li>Shoot vertical (9:16), slowly turning the tattoo for 3–5 seconds.</li>
+        <li>Your mentor helps film the start, the stencil and the finished piece.</li>
+      </ul>
+      <div class="warnbox"><b>Client consent</b>: only post photos showing a client's face or identity, or tag their account, if they agree.</div>
+      <h3>Photo checklist</h3>
+      <ul>
+        <li>☐ Shine blotted · area tidied</li>
+        <li>☐ Indirect light, one light source</li>
+        <li>☐ Straight on · sides · placement · detail</li>
+        <li>☐ 1× or 2× lens, focus and exposure checked</li>
+        <li>☐ Healed-photo date noted</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="upload" data-lang="en" hidden>
+      <h2>Posting: recommended settings and cautions</h2>
+      <p class="lead">Based on Instagram. Features and ideal sizes change with updates, so always check the preview for cropping before you post.</p>
+      <h3>Account setup</h3>
+      <ul>
+        <li>Switch to a <b>professional account (Creator or Business)</b> to get Insights and contact buttons.</li>
+        <li>Put searchable words in the <b>Name field</b>, e.g. “Melbourne fine line tattoo”. That field is searchable.</li>
+        <li>In your <b>bio</b>, add your style, location, how to book and the studio account.</li>
+        <li>Put your booking page in the <b>link</b>.</li>
+        <li>Organise Highlights: booking, aftercare, healed, flash.</li>
+      </ul>
+      <h3>Post settings</h3>
+      <div class="tbl"><table>
+        <tr><th>Format</th><th>Recommended</th><th>Note</th></tr>
+        <tr><td>Feed photo</td><td>Portrait (4:5, e.g. 1080×1350)</td><td>Shows largest in the feed. The profile grid may crop top and bottom, so check the preview</td></tr>
+        <tr><td>Reels</td><td>9:16 (1080×1920)</td><td>Choose a cover. The grid only shows the middle</td></tr>
+        <tr><td>Carousel</td><td>1 finished front → 2 detail → 3 placement → 4 flash or process → last healed</td><td>The first image matters most</td></tr>
+      </table></div>
+      <h3>Captions and tags</h3>
+      <ul>
+        <li>Lead with the key facts: design, style, placement and size. E.g. “Fine line rabbit, inner forearm, 6 cm”.</li>
+        <li>End with booking info: “Bookings open · link in bio”.</li>
+        <li>Use a few accurate hashtags. <b>Style and subject tags</b> (#finelinetattoo, #flowertattoo) bring more reach than location tags. Too many looks like spam.</li>
+        <li>Add a location tag and post as a <b>Collab</b> with the studio account so both audiences see it.</li>
+      </ul>
+      <h3>Posting rhythm</h3>
+      <ul>
+        <li>Post steadily, e.g. 2–3 times a week. During the apprenticeship, at least one post a week is required.</li>
+        <li>Check Insights for when your followers are most active and post then.</li>
+        <li>Keep the same editing tone.</li>
+      </ul>
+      <h3>Cautions</h3>
+      <ul>
+        <li>No faces, personal details or account tags without the <b>client's consent</b>.</li>
+        <li><b>Never use other artists' work or flash.</b> Check the source of any reference.</li>
+        <li><b>Don't edit colours or lines to look different from real life.</b></li>
+        <li>Label synthetic-skin work as synthetic skin. It protects your credibility later.</li>
+        <li>Follow the studio's policy on showing apprentice status.</li>
+        <li>Business accounts have limited music for Reels. Pick tracks available in Instagram's library.</li>
+        <li>Follow studio rules on showing prices and DM response times.</li>
+      </ul>
+      <h3>Posting checklist</h3>
+      <ul>
+        <li>☐ Ratio and crop preview checked</li>
+        <li>☐ First caption line · booking info</li>
+        <li>☐ Style tags · location · studio collab</li>
+        <li>☐ Client consent confirmed</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="tension" data-lang="en" hidden>
+      <h2>Skin tension by body area</h2>
+      <p class="lead">Tension holds the skin taut so the needle goes in at the same depth every time. It differs by area and by person, so your mentor shows it first and you copy.</p>
+      <h3>When tension is wrong</h3>
+      <div class="tbl"><table>
+        <tr><th>Tension</th><th>Result</th></tr>
+        <tr><td>Too loose</td><td>The skin moves with the needle. Lines wobble and depth becomes uneven</td></tr>
+        <tr><td>Too tight</td><td>You tattoo stretched skin, so the design distorts when released. It hurts and can bruise</td></tr>
+      </table></div>
+      <h3>Basics</h3>
+      <ol>
+        <li><b>Three-point stretch</b>: spread the skin in front of and behind the needle with the thumb and index finger of your free hand, and anchor a third point with the pinky or side of your machine hand.</li>
+        <li><b>Direction</b>: pull along the line you are travelling. On curves, keep moving your hand with you.</li>
+        <li><b>Use positioning</b>: changing the client's pose often stretches the skin for you, e.g. straightening the arm or raising it overhead.</li>
+        <li>On <b>large areas</b>, spread with your whole palm. The client can help hold it if needed.</li>
+        <li>Release now and then to check the shape at rest.</li>
+      </ol>
+      <h3>By area</h3>
+      <div class="tbl"><table>
+        <tr><th>Area</th><th>Skin</th><th>Tension and position</th></tr>
+        <tr><td>Inner arm</td><td>Thin and soft</td><td>Arm straight, palm up. Gentle, wide stretch; lower voltage and depth</td></tr>
+        <tr><td>Outer arm · outer forearm</td><td>Fairly firm</td><td>Standard three-point stretch. A good first area</td></tr>
+        <tr><td>Wrist</td><td>Thin, bones and tendons</td><td>Support and fix the wrist; short strokes over tendons</td></tr>
+        <tr><td>Hands · fingers</td><td>Thick, ink falls out easily</td><td>Fingers straight and fixed. Warn about touch-ups. Best avoided as an apprentice</td></tr>
+        <tr><td>Elbow · knee</td><td>Wrinkled and thick</td><td>Bend or straighten to flatten the creases; change position as you go</td></tr>
+        <tr><td>Shoulder · back</td><td>Broad and firm</td><td>Spread with your palm. For the back, client lies face down with arms forward</td></tr>
+        <tr><td>Ribs · side</td><td>Thin, moves with breathing</td><td>Arm overhead. Work on the out-breath with a wide hold. Painful area: take regular breaks</td></tr>
+        <tr><td>Stomach</td><td>Soft and stretchy</td><td>Client lying down; firm, wide stretch. Check the shape at rest often</td></tr>
+        <tr><td>Thigh</td><td>Front firm; inner soft and sensitive</td><td>Front: standard. Inner: spread wide, gentle</td></tr>
+        <tr><td>Calf · shin</td><td>Thin over the shin bone</td><td>Relax the calf muscle; short strokes over bone</td></tr>
+        <tr><td>Top of foot · ankle</td><td>Thin, bones and tendons, fades easily</td><td>Point or flex the foot to fix it; short strokes</td></tr>
+        <tr><td>Neck · collarbone</td><td>Thin, sensitive, moves</td><td>Turn the head away to stretch the skin; short strokes over the collarbone</td></tr>
+      </table></div>
+      <div class="tip"><b>Stencil vs tension</b>: check the stencil in the client's natural pose, then stretch the skin while tattooing. Let apprentices see the difference in shape for themselves.</div>
+      <h3>Training checklist</h3>
+      <ul>
+        <li>☐ Watch the mentor demo, then copy the three-point stretch</li>
+        <li>☐ Practise with synthetic skin wrapped around a curve (arm model, fruit)</li>
+        <li>☐ Position a client for at least 3 areas</li>
+        <li>☐ Release the tension and check the design's shape</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="dm" data-lang="en" hidden>
+      <h2>DM consultation guide</h2>
+      <p class="lead">Three goals: reply quickly and kindly, get all the information in one go, and get to a booking.</p>
+      <h3>Principles</h3>
+      <ul>
+        <li>Reply <b>within 24 hours</b>. If you can't answer properly, send one line first: “Let me check and I'll get back to you tomorrow.”</li>
+        <li><b>Bundle your questions</b> into one message. Asking one at a time drags the chat out and clients drift away.</li>
+        <li>Quote prices, deposits and cancellation terms <b>exactly as the studio sets them</b>. Never promise anything on your own.</li>
+        <li>For medical questions (medication, skin conditions, pregnancy), don't give answers; suggest they check with their doctor.</li>
+      </ul>
+      <h3>Consultation flow</h3>
+      <ol>
+        <li>Greeting and thanks</li>
+        <li>Collect: design or references, size (cm), placement, black or colour, preferred dates, first tattoo or not, skin conditions and allergies</li>
+        <li>Decide if it suits your style and is doable</li>
+        <li>Price range and deposit</li>
+        <li>Confirm the date and take the deposit</li>
+        <li>Day-before reminder and prep tips</li>
+        <li>After the tattoo: aftercare and ask for a healed photo</li>
+      </ol>
+      <h3>Message templates</h3>
+      <div class="scripts-box"></div>
+      <h3>Tricky situations</h3>
+      <div class="tbl"><table>
+        <tr><th>Situation</th><th>Response</th></tr>
+        <tr><td>They want another artist's tattoo copied</td><td>Politely say you can't copy it, and offer an original design built on the elements they love</td></tr>
+        <tr><td>Not your style</td><td>Don't force it. Recommend a fellow artist who suits it, inside the studio if possible</td></tr>
+        <tr><td>Too small for the detail</td><td>Explain the lines will blur over time; suggest going bigger or simplifying</td></tr>
+        <tr><td>Only asking the price</td><td>Explain it depends on size, placement and style, and ask for a photo, size and placement</td></tr>
+        <tr><td>Asking for a discount</td><td>Explain the studio's pricing; offer to adjust size or detail to fit their budget</td></tr>
+        <tr><td>Hands, neck or face as a first tattoo</td><td>Follow studio policy. Explain these areas fade easily and are highly visible</td></tr>
+        <tr><td>Age is unclear</td><td>No tattoos under 18. Confirm age at consultation and check ID on the day</td></tr>
+        <tr><td>No-show or same-day cancellation</td><td>Apply the cancellation policy you gave at booking. Stay calm and professional</td></tr>
+      </table></div>
+      <div class="warnbox"><b>Never send</b>: anything putting down other artists or studios, unconfirmed prices or dates, medical claims, or a client's personal details to anyone else.</div>
+      <h3>DM checklist</h3>
+      <ul>
+        <li>☐ Reference · size · placement · colour · dates collected</li>
+        <li>☐ Price range · deposit · cancellation policy sent</li>
+        <li>☐ Date confirmed · deposit received</li>
+        <li>☐ Day-before reminder · prep tips sent</li>
+        <li>☐ Aftercare sent · healed photo requested</li>
+      </ul>
+    </article>
+
+    <article class="doc" data-docid="links" data-lang="en" hidden>
+      <h2>Other materials</h2>
+      <ul class="links">
+        <li>Theory handbook (PDF): ask your mentor for the English version, “TOMODACHI Apprentice Handbook”.</li>
+        <li>Week 1 theory deck: presented in class.</li>
+      </ul>
+    </article>
+
+  </section>
+
+</div>
+<script src="config.js"></script>
+<script>
+// Curriculum: drives the curriculum tab and every weekly checklist. Items are [key, ko, en].
+const LINE = [
+  ['line1', '쉐이딩을 쌓아서 라이닝하는 기법', 'Lining by building up shading'],
+  ['line2', '한 번에 라인을 풀링하는 기법', 'Pulling the line in one pass'],
+  ['line3', '얇은 라이너로 동글동글 또는 사선으로 움직여 두꺼운 라인 만들기', 'Building a thick line with a thin liner in small circles or diagonals'],
+];
+const SHADE = [
+  ['shade1', '짧게 쳐서 한 번에 밀도 있게 올리는 쉐이딩', 'Short strokes to lay dense shading in one go'],
+  ['shade2', '처음 또는 마무리를 더 깊고 천천히 하는 쉐이딩', 'Going deeper and slower at the start or end'],
+  ['shade3', '처음과 마무리를 얕게 해서 쌓아가는 쉐이딩', 'Shallow start and finish, building it up'],
+];
+const PACK = [
+  ['pack1', '쉐이딩을 겹쳐서 하는 패킹', 'Packing by layering shading'],
+  ['pack2', '쉐이더나 매그넘 같은 큰 니들로 동글동글 빡세게 하는 패킹', 'Solid packing in small circles with a shader or magnum'],
+  ['pack3', '쉐이더나 매그넘 같은 큰 니들로 쉐이딩을 쌓아서 하는 패킹', 'Packing by building shading with a shader or magnum'],
+];
+const P9_ITEMS = [
+  ['booking', '부킹 오픈 페이지 만들기 · 업로드', 'Make and post a booking page'],
+  ['clients', '손님 응대 매뉴얼 (DM 상담, 실제 상담)', 'Client handling (DM and in-person consults)'],
+  ['pricing', '프라이싱 교육', 'Pricing'],
+  ['reels', '릴스 업로드 관련 교육', 'Posting Reels'],
+  ['aftercare', '애프터케어 안내 교육', 'Explaining aftercare'],
+  ['skintype', '스킨타입별 시술 주의사항', 'Working on different skin types'],
+  ['tension', '부위별 텐션 잡는 법', 'Skin tension by body area'],
+];
+const G = (ko, en, items, req) => [{ ko, en }, items, !!req];
+const WEEKS = [
+  { n: 1, title: { ko: '이론과 위생, 전체 커리큘럼', en: 'Theory, hygiene and the full curriculum' }, time: { ko: '이론 교육 2시간 · 스타일 피드백과 소통 1시간', en: 'Theory 2 h · style feedback and chat 1 h' },
+    groups: [G('교육', 'Teaching', [['curr', '전체 커리큘럼 안내', 'Walk through the full curriculum'], ['theory', '이론 교육 (교재 수업 1~8, PPT)', 'Theory (handbook lessons 1–8, slides)'], ['wrap', '머신 랩핑하는 법', 'Wrapping the machine'], ['bed', '베드 세팅하는 법', 'Setting up the bed'], ['hygiene', '위생 관련 사항', 'Hygiene'], ['fb', '스타일 피드백 (1시간)', 'Style feedback (1 h)']]),
+             G('숙제', 'Homework', [['hw-fb', '스타일 피드백 받은 것 수정해 오기', 'Revise your work from the style feedback'], ['hw-flash', '새로운 플래시 그려 오기', 'Draw a new flash']])] },
+  { n: 2, title: { ko: '머신 시작 · 라이닝과 쉐이딩', en: 'Starting the machine · lining and shading' }, time: { ko: '스킬 교육 2시간 30분 · 스타일 피드백과 소통 최소 30분', en: 'Skills 2.5 h · style feedback and chat at least 30 min' },
+    groups: [G('교육', 'Teaching', [['machine', '머신 시작', 'Starting the machine'], ['basic', '선과 기본 도형 위주 기본기', 'Basics: lines and simple shapes'], ['fb', '스타일 피드백과 소통 (30분 이상)', 'Style feedback and chat (30 min+)']]),
+             G('라이닝 3종 (필수)', 'Lining: 3 methods (required)', LINE, true), G('쉐이딩 3종 (필수)', 'Shading: 3 methods (required)', SHADE, true),
+             G('숙제', 'Homework', [['hw-practice', '라인 · 쉐이딩 연습 최소 3시간', 'Line and shading practice, at least 3 h'], ['hw-plate', '피드백 반영해서 업로드용 플래시 플레이트 그려 오기', 'Draw a flash sheet to post, using the feedback'], ['hw-insta', '타투 인스타 계정 만들기', 'Create your tattoo Instagram']])] },
+  { n: 3, title: { ko: '라이닝 · 쉐이딩 재학습, 패킹', en: 'Lining and shading review · packing' }, time: { ko: '스킬 교육 최소 2시간 · 인스타 세팅과 업로드 30분 · 스타일 피드백 최소 30분', en: 'Skills at least 2 h · Instagram setup 30 min · style feedback at least 30 min' },
+    groups: [G('교육', 'Teaching', [['review', '라이닝과 쉐이딩 재학습', 'Review lining and shading'], ['basic', '선과 기본 도형 위주 기본기', 'Basics: lines and simple shapes'], ['insta', '인스타 기본 세팅 · 업로드 봐주기 (30분)', 'Instagram setup and first post review (30 min)'], ['fb', '스타일 피드백 (30분 이상)', 'Style feedback (30 min+)']]),
+             G('패킹 3종 (필수)', 'Packing: 3 methods (required)', PACK, true),
+             G('숙제', 'Homework', [['hw-practice', '라이닝 · 패킹 · 쉐이딩 연습 (부족한 부분 위주)', 'Practise lining, packing, shading (focus on weak spots)'], ['hw-insta', '인스타 첫 업로드', 'First Instagram post'], ['hw-flash', '새로운 플래시 그려 오기', 'Draw a new flash']])] },
+  { n: 4, title: { ko: '스텐실 · 개인 스텐실 연습', en: 'Stencils · practising with your own stencils' }, time: { ko: '스킬 교육 2시간 30분 · 스타일 피드백 30분', en: 'Skills 2.5 h · style feedback 30 min' },
+    groups: [G('교육', 'Teaching', [['stencil-line', '스텐실 만드는 법: 선 따는 법', 'Making stencils: tracing lines'], ['stencil-shade', '스텐실 만드는 법: 쉐이딩 영역 구분하는 법', 'Making stencils: marking shading areas'], ['stencil-practice', '개인 스텐실로 연습 시작', 'Start practising with your own stencils'], ['fb', '스타일 피드백 (30분)', 'Style feedback (30 min)']]),
+             G('숙제', 'Homework', [['hw-flash', '진행하던 플래시 끝내기', 'Finish the flash in progress'], ['hw-practice', '라이닝 · 쉐이딩 · 패킹 중 부족한 부분 연습', 'Practise your weakest of lining, shading, packing'], ['hw-insta', '인스타 업로드', 'Instagram post']])] },
+  { n: 5, title: { ko: '개인 플래시 연습', en: 'Personal flash practice' }, time: { ko: '완벽에 가깝게 진행해요', en: 'Aim for near-perfect' },
+    groups: [G('이번 주', 'This week', [['flash', '개인 플래시 연습', 'Personal flash practice'], ['fb', '스타일 피드백 (필수)', 'Style feedback (required)'], ['insta', '인스타 업로드 (필수)', 'Instagram post (required)']])] },
+  { n: 6, title: { ko: '개인 플래시 연습', en: 'Personal flash practice' }, time: { ko: '완벽에 가깝게 진행해요', en: 'Aim for near-perfect' },
+    groups: [G('이번 주', 'This week', [['flash', '개인 플래시 연습', 'Personal flash practice'], ['fb', '스타일 피드백 (필수)', 'Style feedback (required)'], ['insta', '인스타 업로드 (필수)', 'Instagram post (required)']])] },
+  { n: 7, title: { ko: '개인 플래시 · 셀프 타투 준비', en: 'Personal flash · self-tattoo prep' }, time: { ko: '별다른 일 없으면 다음 주에 셀프 타투를 해요', en: 'If all goes well, next week is your self-tattoo' },
+    groups: [G('이번 주', 'This week', [['flash', '개인 플래시 연습', 'Personal flash practice'], ['fb', '스타일 피드백 (필수)', 'Style feedback (required)'], ['insta', '인스타 업로드 (필수)', 'Instagram post (required)'], ['self-plan', '셀프 타투 도안 · 사이즈 · 위치를 멘토와 정하기', 'Choose self-tattoo design, size and placement with your mentor']])] },
+  { n: 8, title: { ko: '셀프 타투 · 테스트', en: 'Self-tattoo · test' }, time: { ko: '셀프 타투 당일 교육과 테스트', en: 'Teaching and test on self-tattoo day' },
+    groups: [G('교육', 'Teaching', [['transfer', '전사할 때 주의사항 · 위생 교육', 'Stencil transfer and hygiene'], ['photo', '타투 사진 찍는 법과 유의사항', 'Photographing tattoos'], ['aftercare', '애프터케어 교육', 'Aftercare'], ['reels', '릴스 제작 (시작, 스텐실 과정, 완성 촬영을 멘토가 도와주기)', 'Make a Reel (mentor helps film start, stencil, finish)'], ['self', '셀프 타투', 'Self-tattoo']]),
+             G('테스트', 'Test', [['test-bed', '베드 세팅을 올바르게 할 수 있는가 (위생)', 'Can set up the bed correctly (hygiene)'], ['test-transfer', '전사를 깔끔하게 찍을 수 있는가 (위생, 스킬)', 'Can transfer a stencil cleanly (hygiene, skill)']])] },
+];
+for (let n = 9; n <= 15; n++) WEEKS.push({ n, phase: true, title: { ko: '추가 교육 · 손님 받기', en: 'Further training · taking clients' }, time: { ko: '9~15주차 동안 아래 필수 교육을 모두 끝내요. 체크는 9~15주차가 같이 써요.', en: 'Finish all of the training below during weeks 9–15. Weeks 9–15 share one checklist.' },
+  groups: [G('9~15주차 필수 교육', 'Required in weeks 9–15', P9_ITEMS)] });
+
+// UI strings. Values can be functions for dynamic text.
+const I18N = {
+  ko: {
+    appTitle: '토모다치 멘토 보드', signOut: '로그아웃', signInTitle: '로그인',
+    signInBody: '구글 계정으로 로그인해 주세요. 수강생은 멘토에게 알려준 구글 이메일로 로그인하면 자기 수업 일정과 수강료를 볼 수 있어요.',
+    signInBtn: '구글로 로그인', tabMine: '내 수강 현황', tabStudents: '수강생', tabMoney: '수강료', tabCurr: '커리큘럼', tabMat: '자료실',
+    fAll: '전체', fMuki: 'Muki 수강생', fArthur: 'Arthur 수강생', addStudent: '수강생 추가', importBtn: '백업 불러오기', exportBtn: '백업 저장',
+    lName: '이름', lDay: '정기 수업 요일', lTime: '시간', lStart: '첫 수업일', lMentor: '담당 멘토', add: '추가', cancel: '취소', back: '← 수강생 목록',
+    secFees: '수강료', subDue: '납부 예정', subPaid: '받은 기록', lDueDate: '예정일', lAmount: '금액 ($)', lMemo: '메모', addDue: '예정 추가',
+    lPaidDate: '받은 날짜', lAccount: '받은 방법', lComm: '커미션 ($)', lCommDate: '커미션 받은 날', lNote: '특이사항', addPaid: '받은 기록 추가',
+    secSched: '수업 일정', lWeek: '주차', lDate: '날짜', addSched: '일정 추가', secWeeks: '주차별 체크리스트와 진행 기록',
+    entryLabel: '진행 기록 (이번 주에 한 것, 피드백, 다음 주에 볼 것)', addPhoto: '사진 추가', postEntry: '기록 올리기',
+    secInfo: '정보', lContact: '연락처', lState: '상태', stActive: '진행 중', stWaiting: '시작 전', stPaused: '일시 중지', stGrad: '수료',
+    lPrivNote: '특이사항 (Muki만 봐요)', secAccess: '수강생 본인 보기',
+    accessHelp: '수강생의 구글 이메일을 적으면, 그 수강생은 같은 주소로 로그인해서 자기 일정·진행 주차·수강료만 볼 수 있어요. 특이사항, 받은 방법, 커미션, 진행 기록은 보이지 않아요.',
+    lGEmail: '수강생 구글 이메일', saveAccess: '저장', lMentorShort: '멘토', lPeriod: '기간', currTitle: '토모다치 수강 일정',
+    p1: '<b>밀려도 괜찮아요.</b> 수강생이 잘 따라오지 못해 주차가 밀리면 스트레스 받지 말고 미뤄요. 매주 필요한 교육을 제대로 끝낸 다음 다음 주차로 넘어가요.',
+    p2: '<b>2~3주 차이까지는 괜찮아요.</b> 그보다 더 밀리지 않게 숙제와 멘토링 시간을 짜요.',
+    p3: '<b>라이닝·쉐이딩·패킹은 각 3가지 방법을 반드시 알려줘요.</b> 어떤 기법을 쓸지는 멘토와 수강생이 정해요.',
+    matTitle: '자료실', matLead: '교육할 때 같이 보는 자료예요.', mPhoto: '타투 사진 잘 찍는 법', mUpload: '업로드 세팅·주의사항', mTension: '부위별 텐션', mDm: 'DM 상담 매뉴얼', mLinks: '다른 자료',
+    loading: '불러오는 중이에요…', loadFail: '정보를 불러오지 못했어요.', notLinked: '아직 연결되지 않았어요',
+    notLinkedBody: e => `멘토에게 이 구글 이메일(${e})을 알려주세요. 멘토가 등록하면 여기에 내 수업 일정과 수강료가 보여요.`,
+    hello: n => `${n} 님`, progress: '진행', weekN: n => `${n}주차`, inProgress: n => `${n}주차 진행 중`, allDone: '전체 완료', notStarted: '시작 전',
+    nextClass: '다음 수업', nextFee: '다음 수강료', paidSoFar: '지금까지 낸 금액', noneDue: '예정 없음', paidOf: (a, b) => `총 수강료 ${b} 중 ${a} 납부`,
+    colWeek: '주차', colDate: '날짜', colTime: '시간', colMemo: '메모', colItem: '내용', colAmount: '금액', colStatus: '상태', paidDone: '납부 완료', planned: '예정', payment: '납부', fee: '수강료',
+    sActive: '진행 중', sActiveSub: n => `시작 전·중지 ${n}명`, s30: '30일 안에 받을 수강료', sLate: n => `지난 예정 ${n}건`, nItems: n => `${n}건`, sReceived: '받은 수강료', sArthurComm: 'Arthur 커미션',
+    commLeft: a => `받을 금액 ${a}`, commAll: '모두 받음', commNone: '금액 미입력', people: n => `${n}명`, noStudents: '수강생이 없어요.',
+    every: d => `매주 ${d}요일`, slotUnset: '정기 수업 미정', timeUnset: '시간 미정', linked: '본인 보기 연결됨', paused: '일시 중지', graduated: '수료',
+    studentOf: m => `${m} 수강생`, paidTotal: '받은 금액 / 총액', noDues: '납부 예정이 없어요.', received: d => `${d} 받음`, markPaid: '받음 처리',
+    del: '삭제', reallyDel: '정말 삭제', noPaid: '받은 기록이 없어요.', enterDate: '날짜 입력', cash: '현금',
+    payTotal: (p, t, l) => `받은 금액 ${p}` + (t ? ` / 총 ${t} · 남은 금액 ${l}` : ''), commTotal: c => ` · 커미션 ${c}`,
+    noSessions: '잡힌 수업이 없어요.', markDone: n => `${n}주차 완료로 표시`, undoDone: '완료 취소', checks: (a, b) => `체크 ${a}/${b}`, required: '필수',
+    noEntries: '이 주차 기록이 아직 없어요.', uploading: '올리는 중…', photos: n => `사진 ${n}장`,
+    delStudent: '수강생 삭제', delConfirm: '정말 삭제할까요?', saveFail: '저장하지 못했어요.',
+    accessOn: e => `연결됨: ${e} 로 로그인하면 자기 정보만 보여요.`, accessOff: '아직 연결 안 됐어요.',
+    importDone: n => `${n}명을 불러왔어요.`, importFail: '백업 파일을 읽지 못했어요.', importConfirm: n => `백업의 수강생 ${n}명을 불러올까요? 같은 이름의 기록은 덮어써요.`, yes: '불러오기',
+    allPeriod: '전체 기간', monthLabel: m => m.replace('-', '년 ') + '월', noRecord: '날짜 미기록', notYet: '아직', ago: n => `${n}일 지남`, today: '오늘', inDays: n => `${n}일 남음`,
+    colPaidDate: '받은 날짜', colStudent: '수강생', colMentor: '멘토', colMethod: '받은 방법', colComm: '커미션', colCommDate: '커미션 받은 날', colNote: '특이사항', colDue: '예정일',
+    notOwnerNote: '이 계정에는 등록된 정보가 없어요.',
+  },
+  en: {
+    appTitle: 'TOMODACHI Mentor Board', signOut: 'Sign out', signInTitle: 'Sign in',
+    signInBody: 'Sign in with Google. Apprentices: use the Google email you gave your mentor to see your own class schedule and fees.',
+    signInBtn: 'Sign in with Google', tabMine: 'My apprenticeship', tabStudents: 'Apprentices', tabMoney: 'Fees', tabCurr: 'Curriculum', tabMat: 'Materials',
+    fAll: 'All', fMuki: "Muki's", fArthur: "Arthur's", addStudent: 'Add apprentice', importBtn: 'Import backup', exportBtn: 'Save backup',
+    lName: 'Name', lDay: 'Regular day', lTime: 'Time', lStart: 'First class', lMentor: 'Mentor', add: 'Add', cancel: 'Cancel', back: '← All apprentices',
+    secFees: 'Fees', subDue: 'Upcoming payments', subPaid: 'Received', lDueDate: 'Due date', lAmount: 'Amount ($)', lMemo: 'Note', addDue: 'Add due',
+    lPaidDate: 'Date received', lAccount: 'Method', lComm: 'Commission ($)', lCommDate: 'Commission received', lNote: 'Notes', addPaid: 'Add payment',
+    secSched: 'Class schedule', lWeek: 'Week', lDate: 'Date', addSched: 'Add class', secWeeks: 'Weekly checklist and notes',
+    entryLabel: 'Progress note (what we did, feedback, next week)', addPhoto: 'Add photos', postEntry: 'Post note',
+    secInfo: 'Details', lContact: 'Contact', lState: 'Status', stActive: 'Active', stWaiting: 'Not started', stPaused: 'Paused', stGrad: 'Graduated',
+    lPrivNote: 'Private notes (only Muki)', secAccess: 'Apprentice access',
+    accessHelp: "Enter the apprentice's Google email. Signing in with it, they see only their own schedule, progress and fees. Private notes, payment method, commission and progress notes stay hidden.",
+    lGEmail: "Apprentice's Google email", saveAccess: 'Save', lMentorShort: 'Mentor', lPeriod: 'Period', currTitle: 'TOMODACHI curriculum',
+    p1: "<b>Falling behind is fine.</b> If an apprentice needs more time, don't stress. Finish each week's training properly before moving on.",
+    p2: '<b>Up to 2–3 weeks behind is fine.</b> Plan homework and mentoring so it doesn\'t slip further.',
+    p3: '<b>Always teach all three methods of lining, shading and packing.</b> Mentor and apprentice choose which to use.',
+    matTitle: 'Materials', matLead: 'Reference material for lessons.', mPhoto: 'Tattoo photos', mUpload: 'Posting', mTension: 'Skin tension', mDm: 'DM guide', mLinks: 'Other',
+    loading: 'Loading…', loadFail: "Couldn't load the data.", notLinked: 'Not linked yet',
+    notLinkedBody: e => `Give your mentor this Google email (${e}). Once they add it, your schedule and fees will show here.`,
+    hello: n => `Hi ${n}`, progress: 'Progress', weekN: n => `Week ${n}`, inProgress: n => `Week ${n} in progress`, allDone: 'All done', notStarted: 'Not started',
+    nextClass: 'Next class', nextFee: 'Next payment', paidSoFar: 'Paid so far', noneDue: 'Nothing due', paidOf: (a, b) => `${a} paid of ${b} total`,
+    colWeek: 'Week', colDate: 'Date', colTime: 'Time', colMemo: 'Note', colItem: 'Item', colAmount: 'Amount', colStatus: 'Status', paidDone: 'Paid', planned: 'Due', payment: 'Payment', fee: 'Fee',
+    sActive: 'Active', sActiveSub: n => `${n} not started or paused`, s30: 'Due in the next 30 days', sLate: n => `${n} overdue`, nItems: n => `${n} items`, sReceived: 'Received', sArthurComm: 'Arthur commission',
+    commLeft: a => `${a} still owed`, commAll: 'All received', commNone: 'Not entered', people: n => `${n}`, noStudents: 'No apprentices yet.',
+    every: d => `Every ${d}`, slotUnset: 'No regular day', timeUnset: 'Time not set', linked: 'Apprentice access on', paused: 'Paused', graduated: 'Graduated',
+    studentOf: m => `${m}'s apprentice`, paidTotal: 'Received / total', noDues: 'No upcoming payments.', received: d => `Received ${d}`, markPaid: 'Mark received',
+    del: 'Delete', reallyDel: 'Confirm delete', noPaid: 'No payments yet.', enterDate: 'Add date', cash: 'Cash',
+    payTotal: (p, t, l) => `Received ${p}` + (t ? ` of ${t} · ${l} left` : ''), commTotal: c => ` · commission ${c}`,
+    noSessions: 'No classes scheduled.', markDone: n => `Mark week ${n} done`, undoDone: 'Undo done', checks: (a, b) => `${a}/${b} checked`, required: 'required',
+    noEntries: 'No notes for this week yet.', uploading: 'Posting…', photos: n => `${n} photos`,
+    delStudent: 'Delete apprentice', delConfirm: 'Delete for good?', saveFail: "Couldn't save.",
+    accessOn: e => `Linked: signing in as ${e} shows only their own info.`, accessOff: 'Not linked yet.',
+    importDone: n => `Imported ${n} apprentices.`, importFail: "Couldn't read that backup file.", importConfirm: n => `Import ${n} apprentices from the backup? Records with the same id are replaced.`, yes: 'Import',
+    allPeriod: 'All time', monthLabel: m => new Date(m + '-01T00:00:00').toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }), noRecord: 'No date', notYet: 'Not yet', ago: n => `${n} days overdue`, today: 'Today', inDays: n => `in ${n} days`,
+    colPaidDate: 'Received', colStudent: 'Apprentice', colMentor: 'Mentor', colMethod: 'Method', colComm: 'Commission', colCommDate: 'Commission received', colNote: 'Notes', colDue: 'Due',
+    notOwnerNote: 'No records for this account.',
+  },
+};
+
+const SCRIPTS = [
+  ['첫 답장 · 정보 요청', `Hi! Thanks so much for reaching out 😊 To give you a quote, could you send me:
+1. Your design idea or reference images
+2. Size (in cm) and placement
+3. Black or colour
+4. Dates that work for you
+5. Is this your first tattoo? Any skin conditions or allergies I should know about?`,
+   `안녕하세요! 연락 주셔서 감사해요. 견적을 드리려면 아래 내용을 보내주세요.
+1. 원하는 도안이나 레퍼런스 사진
+2. 크기(cm)와 부위
+3. 블랙 또는 컬러
+4. 가능한 날짜
+5. 첫 타투인지, 피부 질환이나 알레르기가 있는지`],
+  ['가격 · 예약금 안내', `Thanks for the details! For this size and placement, the price would be around [$___ – $___]. To lock in your spot, I take a [$___] deposit, which comes off the final price. Deposits are non-refundable but can be moved once with [48] hours' notice.`,
+   `알려주셔서 감사해요! 이 크기와 부위면 가격은 [___~___] 정도예요. 예약을 확정하려면 예약금 [___]을 받고, 최종 금액에서 빼드려요. 예약금은 환불되지 않지만 [48]시간 전에 말씀해주시면 한 번 날짜를 옮길 수 있어요.`],
+  ['예약 확정', `You're booked in for [day, date] at [time] 🙌 Address: [studio address]. I'll send you a reminder the day before.`,
+   `[요일, 날짜] [시간]으로 예약됐어요. 주소는 [샵 주소]예요. 전날 다시 알려드릴게요.`],
+  ['전날 리마인드 · 시술 전 안내', `Hi! Just a reminder about your tattoo tomorrow at [time]. Please eat a proper meal beforehand, get a good sleep, avoid alcohol for 24 hours, wear comfy clothes that give easy access to the area, and bring your ID. See you tomorrow!`,
+   `내일 [시간] 예약 다시 알려드려요. 시술 전에 식사를 꼭 하시고, 잘 주무시고, 24시간 동안은 술을 피해주세요. 부위가 잘 드러나는 편한 옷을 입고, 신분증을 챙겨 오세요.`],
+  ['다른 작가 작업을 그대로 원할 때', `I love that you've found something you like! I can't copy another artist's work, but I'd be happy to draw you an original piece inspired by the parts you love most. Which elements are most important to you?`,
+   `마음에 드는 걸 찾으셨네요! 다른 작가의 작업을 그대로 하기는 어렵지만, 가장 좋아하시는 부분을 살려서 새로 그려드릴 수 있어요. 어떤 요소가 제일 중요하세요?`],
+  ['스타일이 맞지 않을 때', `Thank you for thinking of me! This one isn't quite my style, and I want you to get the best result. I'd recommend [artist] — their work would suit this perfectly.`,
+   `저를 생각해주셔서 감사해요! 이건 제 스타일과 조금 달라서, 더 좋은 결과를 위해 [작가]를 추천드려요. 이 도안에 정말 잘 맞을 거예요.`],
+  ['시술 후 · 힐드 사진 요청', `Thank you so much for today! Your aftercare sheet is here: [link]. Message me with a photo if anything worries you. And I'd love a healed photo in about 4–6 weeks 💛`,
+   `오늘 감사했어요! 애프터케어 안내는 여기 있어요: [링크]. 걱정되는 게 있으면 사진과 함께 메시지 주세요. 4~6주 뒤에 아문 사진도 보내주시면 정말 좋아요.`],
+];
+const SCRIPT_TITLES_EN = ['First reply · asking for details', 'Price and deposit', 'Booking confirmed', 'Day-before reminder · prep', 'When they want another artist\'s exact work', 'When it isn\'t your style', 'After the session · asking for a healed photo'];
+function renderScripts() {
+  document.querySelectorAll('.scripts-box').forEach(box => {
+    const lg = (box.closest('[data-lang]') || {}).dataset ? box.closest('[data-lang]').dataset.lang : 'ko';
+    const ko = lg === 'ko', C = ko ? ['복사', '복사됨', '선택됨'] : ['Copy', 'Copied', 'Selected'];
+    box.textContent = '';
+    SCRIPTS.forEach(([title, en, kr], i) => {
+      box.append(el('h4', { text: ko ? title : (SCRIPT_TITLES_EN[i] || title), style: 'margin:14px 0 4px;font-size:15px' }));
+      for (const [lab, txt] of (ko ? [['English', en], ['한국어', kr]] : [['English', en]])) {
+        const b = el('div', { class: 'script' }); const p = el('p', { text: txt });
+        const btn = el('button', { class: 'btn copy', type: 'button', text: C[0] });
+        btn.addEventListener('click', async () => { try { await navigator.clipboard.writeText(txt); btn.textContent = C[1]; setTimeout(() => btn.textContent = C[0], 1500); } catch (e) { const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = C[2]; } });
+        b.append(el('span', { class: 'lab', text: lab }), btn, p); box.append(b);
+      }
+    });
+  });
+}
+
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, doc, onSnapshot, updateDoc, setDoc, addDoc, deleteDoc, query, orderBy, limit, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// ---------- language ----------
+let lang = 'ko';
+try { lang = localStorage.getItem('tmb-lang') || ((navigator.language || '').startsWith('ko') ? 'ko' : 'en'); } catch (e) {}
+const t = (k, ...a) => { const v = (I18N[lang] || I18N.ko)[k]; return typeof v === 'function' ? v(...a) : (v == null ? k : v); };
+const L = o => (o && typeof o === 'object') ? (o[lang] || o.ko) : o;
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const k of kids) if (k != null) e.append(k); return e; };
+window.$ = $; window.el = el;
+const pad = n => String(n).padStart(2, '0');
+const localISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayISO = () => localISO(new Date());
+const parseISO = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const DAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_EN_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const fmtDate = iso => { if (!iso) return '-'; const d = parseISO(iso); return lang === 'ko' ? `${d.getMonth() + 1}/${d.getDate()} (${DAYS_KO[d.getDay()]})` : `${DAYS_EN[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-AU', { month: 'short' })}`; };
+const fmtStamp = ms => { const d = new Date(ms); return `${fmtDate(localISO(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const ampm = tm => { if (!tm) return ''; const [h, m] = tm.split(':').map(Number); const hh = h % 12 === 0 ? 12 : h % 12;
+  return lang === 'ko' ? `${h < 12 ? '오전' : '오후'} ${hh}시${m ? ' ' + m + '분' : ''}` : `${hh}${m ? ':' + pad(m) : ''} ${h < 12 ? 'am' : 'pm'}`; };
+const hasDay = s => s.dayIdx != null && s.dayIdx !== '';
+const dayName = i => lang === 'ko' ? DAYS_KO[i] : DAYS_EN_LONG[i];
+const slotText = s => !hasDay(s) ? t('slotUnset') : `${t('every', dayName(s.dayIdx))}${s.time ? ' ' + ampm(s.time) : ''}`;
+const slotSort = s => !hasDay(s) ? 99999 : ((Number(s.dayIdx) + 6) % 7) * 1440 + (s.time ? Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3, 5)) : 0);
+const money = n => '$' + (Number(n) || 0).toLocaleString('en-AU', { maximumFractionDigits: 2 });
+const uid = () => Math.random().toString(36).slice(2, 10);
+const isArthur = s => /arthur|아서/i.test(s.mentor || '');
+const mentorKey = s => isArthur(s) ? 'Arthur' : 'Muki';
+const matchMentor = (s, m) => m === 'all' || mentorKey(s) === m;
+const sumBy = (list, f) => list.reduce((a, p) => a + (Number(p[f]) || 0), 0);
+const stat = (k, v, sub, cls) => el('div', { class: 'stat' }, el('div', { class: 'k', text: k }), el('div', { class: 'v' + (cls ? ' ' + cls : ''), text: v }), sub ? el('div', { class: 's', text: sub }) : null);
+const daysUntil = iso => Math.round((parseISO(iso) - parseISO(todayISO())) / 864e5);
+const weekOf = n => WEEKS.find(w => w.n === n);
+const checkDocId = n => (n >= 9 ? 'p9' : 'w' + n);
+const reqKeys = w => w.groups.flatMap(g => g[1].map(i => i[0]));
+const progressWeek = s => { const d = s.done || {}; for (let n = 1; n <= 15; n++) if (!d['w' + n]) return n; return 16; };
+const doneCount = s => Object.values(s.done || {}).filter(Boolean).length;
+const nextDue = s => (s.dues || []).filter(d => !d.paidDate).sort((a, b) => a.date.localeCompare(b.date))[0];
+const nextClass = s => { const td = todayISO(); return (s.sessions || []).filter(x => x.date >= td).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))[0]; };
+const dueTone = d => { if (!d) return ''; const n = daysUntil(d.date); return n < 0 ? 'due-late' : n <= 7 ? 'due-soon' : ''; };
+const dueWhen = d => { const n = daysUntil(d.date); return n < 0 ? t('ago', -n) : n === 0 ? t('today') : t('inDays', n); };
+const methodLabel = a => (!a || /^(cash|현금)$/i.test(a)) ? t('cash') : a;
+const normEmail = e => (e || '').trim().toLowerCase();
+const weekTitle = w => w.phase ? (lang === 'ko' ? '9~15주차' : 'Weeks 9–15') : t('weekN', w.n);
+function setStatus(msg) { const s = $('#db-status'); s.textContent = msg || ''; s.hidden = !msg; }
+
+// ---------- static translation ----------
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(n => { const v = t(n.dataset.t); if (/<b>/.test(v)) n.innerHTML = v; else n.textContent = v; });
+  document.querySelectorAll('.langsw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  document.title = t('appTitle');
+  showDoc(curDoc);
+  renderCurriculum();
+  fillDaySelects();
+  const ws = $('#sched-week'); const keep = ws.value; ws.textContent = ''; for (let n = 1; n <= 15; n++) ws.append(el('option', { value: String(n), text: t('weekN', n) })); ws.value = keep || '1';
+  rerender();
+}
+document.querySelectorAll('.langsw button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('tmb-lang', lang); } catch (e) {} applyLang(); }));
+function fillDaySelects() { for (const sel of ['#add-day', '#d-day']) { const s = $(sel); const keep = s.value; s.textContent = ''; s.append(el('option', { value: '', text: t('slotUnset') })); [1, 2, 3, 4, 5, 6, 0].forEach(i => s.append(el('option', { value: String(i), text: dayName(i) }))); s.value = keep; } }
+
+// ---------- tabs + materials ----------
+function showTab(name) {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  ['mine', 'students', 'money', 'curriculum', 'materials'].forEach(x => { const sec = $('#tab-' + x); if (sec) sec.hidden = x !== name; });
+  try { localStorage.setItem('tmb-tab3', name); } catch (e) {}
+}
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+let curDoc = 'photo';
+function showDoc(name) {
+  curDoc = name;
+  document.querySelectorAll('#matnav button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.doc === name)));
+  document.querySelectorAll('article.doc').forEach(a => { a.hidden = !(a.dataset.docid === name && a.dataset.lang === lang); });
+}
+document.querySelectorAll('#matnav button').forEach(b => b.addEventListener('click', () => showDoc(b.dataset.doc)));
+
+function weekCard(w) {
+  const card = el('div', { class: 'cw' });
+  card.append(el('h3', {}, el('span', { class: 'n', text: weekTitle(w) }), el('span', { text: L(w.title) })), el('div', { class: 'small muted', text: L(w.time) }));
+  const cols = el('div', { class: 'cols' });
+  for (const [label, items] of w.groups) { const c = el('div', {}, el('div', { class: 'group', text: L(label) })); const ul = el('ul'); items.forEach(i => ul.append(el('li', { text: lang === 'ko' ? i[1] : i[2] }))); c.append(ul); cols.append(c); }
+  card.append(cols); return card;
+}
+function renderCurriculum() { const box = $('#curr'); box.textContent = ''; WEEKS.filter(w => w.n <= 9).forEach(w => box.append(weekCard(w))); }
+
+// ---------- Firebase ----------
+const cfg = window.FIREBASE_CONFIG;
+let auth = null, db = null, me = null, owner = false;
+let students = new Map(), portals = new Map(), current = null, curWeek = 1;
+let mentorFilter = 'all'; try { mentorFilter = localStorage.getItem('tmb-mentor') || 'all'; } catch (e) {}
+let unsubs = [], unsubChecks = null, unsubEntries = null, checksData = {}, entriesList = [];
+
+function rerender() {
+  if (owner) { renderSummary(); renderGroups(); renderMoney(); if (current && students.has(current)) { renderDetail(); renderChecks(); renderWeekFooter(); renderEntries(); } }
+  else if (lastPortal !== undefined) renderMine(lastPortal);
+}
+
+renderScripts();
+applyLang();
+
+if (!cfg) {
+  $('#signin').hidden = false; $('#signin-btn').disabled = true;
+  $('#signin-err').textContent = 'Firebase 설정이 아직 없어요 (config.js). / Firebase is not configured yet (config.js).';
+} else {
+  const app = initializeApp(cfg);
+  auth = getAuth(app); db = getFirestore(app);
+  getRedirectResult(auth).catch(() => {});
+  onAuthStateChanged(auth, u => { unsubs.forEach(f => f()); unsubs = []; u ? start(u) : showSignIn(); });
+}
+$('#signin-btn').addEventListener('click', async () => {
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await signInWithPopup(auth, p); }
+  catch (e) { if (/popup/.test(e.code || '')) { try { await signInWithRedirect(auth, p); } catch (e2) { $('#signin-err').textContent = e2.message; } } else $('#signin-err').textContent = e.message; }
+});
+$('#signout').addEventListener('click', () => signOut(auth));
+
+function showSignIn() {
+  me = null; owner = false; $('#signin').hidden = false; $('#tabs').hidden = true; $('#signout').hidden = true; $('#me').textContent = '';
+  ['mine', 'students', 'money', 'curriculum', 'materials'].forEach(x => { $('#tab-' + x).hidden = true; });
+  setStatus('');
+}
+function start(u) {
+  me = u; owner = false;
+  $('#signin').hidden = true; $('#tabs').hidden = false; $('#signout').hidden = false; $('#me').textContent = u.email;
+  setStatus(t('loading'));
+  // Owner = whoever the Firestore rules let read students/. Everyone else gets the apprentice view.
+  let decided = false;
+  const off = onSnapshot(collection(db, 'students'), snap => {
+    if (!decided) { decided = true; setMode(true); }
+    setStatus('');
+    students = new Map(snap.docs.map(d => [d.id, Object.assign({ id: d.id }, d.data())]));
+    rerender(); if (current && !students.has(current)) closeDetail();
+    syncPortals();
+  }, e => { if (!decided) { decided = true; setMode(false); } else setStatus(t('loadFail') + ' (' + e.code + ')'); });
+  unsubs.push(off);
+}
+function setMode(isOwner) {
+  owner = isOwner;
+  document.querySelectorAll('.owner-only').forEach(x => { x.hidden = !owner; });
+  document.querySelector('nav.tabs [data-tab="mine"]').hidden = owner;
+  $('#brand-sub').textContent = owner ? 'TOMODACHI · Muki' : 'TOMODACHI · Apprentice';
+  if (owner) ownerInit(); else studentInit();
+}
+
+// ---------- apprentice view ----------
+let lastPortal;
+function studentInit() {
+  showTab('mine'); setStatus(t('loading'));
+  const email = normEmail(me.email);
+  unsubs.push(onSnapshot(doc(db, 'portal', email), d => { setStatus(''); lastPortal = d.exists() ? d.data() : null; renderMine(lastPortal); }, () => { setStatus(''); lastPortal = null; renderMine(null); }));
+}
+function renderMine(p) {
+  const box = $('#mine'); box.textContent = '';
+  if (!p) { box.append(el('div', { class: 'panel' }, el('h2', { text: t('notLinked') }), el('p', { text: t('notLinkedBody', me ? me.email : '') }))); return; }
+  const td = todayISO();
+  const nc = (p.sessions || []).filter(x => x.date >= td).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const nd = (p.dues || []).filter(d => !d.paid).sort((a, b) => a.date.localeCompare(b.date))[0];
+  box.append(el('div', { class: 'mine-head' }, el('div', { class: 'hello', text: t('hello', p.name) }), el('div', { class: 'slot', text: slotText(p) })));
+  const fact = (k, v, cls) => el('div', { class: 'fact' }, el('div', { class: 'k', text: k }), el('div', { class: 'v ' + (cls || ''), text: v }));
+  box.append(el('div', { class: 'facts' },
+    fact(t('progress'), p.progress > 15 ? t('allDone') : t('inProgress', p.progress)),
+    fact(t('nextClass'), nc ? `${fmtDate(nc.date)} ${ampm(nc.time)} · ${t('weekN', nc.week)}` : '-'),
+    fact(t('nextFee'), nd ? `${fmtDate(nd.date)} · ${money(nd.amount)}` : t('noneDue'), nd ? dueTone(nd) : ''),
+    fact(t('paidSoFar'), money(p.paidTotal))));
+  const w = weekOf(Math.min(p.progress || 1, 15)); if (w) { const c = weekCard(w); c.style.marginTop = '14px'; box.append(c); }
+  const st = el('div', { class: 'panel', style: 'margin-top:14px' }, el('h3', { text: t('secSched') }));
+  const tb = el('table'); tb.append(el('tr', {}, el('th', { text: t('colWeek') }), el('th', { text: t('colDate') }), el('th', { text: t('colTime') })));
+  (p.sessions || []).slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(x => tb.append(el('tr', { class: x.date < td ? 'past' : x.date === td ? 'today' : '' }, el('td', { text: t('weekN', x.week) }), el('td', { text: fmtDate(x.date) }), el('td', { text: ampm(x.time) }))));
+  st.append(el('div', { class: 'tbl' }, tb)); box.append(st);
+  const pt = el('div', { class: 'panel', style: 'margin-top:14px' }, el('h3', { text: t('secFees') }));
+  const tb2 = el('table'); tb2.append(el('tr', {}, el('th', { text: t('colDate') }), el('th', { text: t('colItem') }), el('th', { class: 'num', text: t('colAmount') }), el('th', { text: t('colStatus') })));
+  const rows = [...(p.paid || []).map(x => ({ date: x.date, amount: x.amount, st: t('paidDone') })), ...(p.dues || []).filter(d => !d.paid).map(d => ({ date: d.date, amount: d.amount, st: t('planned') }))].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  rows.forEach(r => tb2.append(el('tr', {}, el('td', { text: r.date ? fmtDate(r.date) : '-' }), el('td', { text: t('fee') }), el('td', { class: 'num', text: money(r.amount) }), el('td', { text: r.st }))));
+  pt.append(el('div', { class: 'tbl' }, tb2), el('p', { class: 'small muted', text: t('paidOf', money(p.paidTotal), money(p.total)) })); box.append(pt);
+}
+
+// ---------- owner ----------
+function ownerInit() {
+  let tab = 'students'; try { const x = localStorage.getItem('tmb-tab3'); if (x && x !== 'mine') tab = x; } catch (e) {}
+  showTab(tab);
+  unsubs.push(onSnapshot(collection(db, 'portal'), snap => { portals = new Map(snap.docs.map(d => [d.id, d.data()])); syncPortals(); }, () => {}));
+}
+document.querySelectorAll('#mfilter button').forEach(b => {
+  b.setAttribute('aria-pressed', String(b.dataset.m === mentorFilter));
+  b.addEventListener('click', () => { mentorFilter = b.dataset.m; try { localStorage.setItem('tmb-mentor', mentorFilter); } catch (e) {} document.querySelectorAll('#mfilter button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); rerender(); });
+});
+
+function renderSummary() {
+  const box = $('#summary'); box.textContent = '';
+  const list = [...students.values()].filter(s => matchMentor(s, mentorFilter));
+  const active = list.filter(s => (s.state || 'active') === 'active');
+  const dues = list.flatMap(s => (s.dues || []).filter(d => !d.paidDate));
+  const soon = dues.filter(d => daysUntil(d.date) <= 30), late = dues.filter(d => daysUntil(d.date) < 0);
+  const pays = list.flatMap(s => (s.payments || []).map(p => Object.assign({ s }, p)));
+  box.append(stat(t('sActive'), t('people', active.length), list.length > active.length ? t('sActiveSub', list.length - active.length) : null));
+  box.append(stat(t('s30'), money(sumBy(soon, 'amount')), late.length ? t('sLate', late.length) : t('nItems', soon.length), late.length ? 'due-late' : ''));
+  box.append(stat(t('sReceived'), money(sumBy(pays, 'amount'))));
+  if (mentorFilter !== 'Muki') { const art = pays.filter(p => isArthur(p.s)); const ct = sumBy(art, 'commission'), cg = sumBy(art.filter(p => p.commissionDate), 'commission'); box.append(stat(t('sArthurComm'), money(ct), ct ? (ct - cg > 0 ? t('commLeft', money(ct - cg)) : t('commAll')) : t('commNone'))); }
+}
+function renderGroups() {
+  const box = $('#groups'); box.textContent = '';
+  const list = [...students.values()].filter(s => matchMentor(s, mentorFilter)).sort((a, b) => slotSort(a) - slotSort(b) || (a.name || '').localeCompare(b.name || ''));
+  if (!list.length) { box.append(el('div', { class: 'notice', text: t('noStudents') })); return; }
+  const groups = new Map();
+  for (const s of list) { const k = s.state === 'waiting' ? t('notStarted') : hasDay(s) ? t('every', dayName(s.dayIdx)) : t('slotUnset'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+  for (const [k, arr] of groups) {
+    box.append(el('div', { class: 'group-h' }, el('h2', { text: k }), el('span', { text: t('people', arr.length) })));
+    const rows = el('div', { class: 'rows' }); arr.forEach(s => rows.append(studentRow(s))); box.append(rows);
+  }
+}
+function studentRow(s) {
+  const p = progressWeek(s), nc = nextClass(s), nd = nextDue(s);
+  const r = el('button', { class: 'srow', type: 'button' }); r.addEventListener('click', () => openDetail(s.id));
+  const sub = s.state === 'waiting' ? t('notStarted') : s.state === 'paused' ? t('paused') : s.state === 'graduated' ? t('graduated') : (s.email ? t('linked') : '');
+  r.append(
+    el('div', { class: 'c1' }, el('div', { class: 'tm', text: s.time ? ampm(s.time) : t('timeUnset') }), el('div', { class: 'nm' }, document.createTextNode(s.name || ''), el('span', { class: 'badge' + (isArthur(s) ? ' arthur' : ''), text: mentorKey(s) })), el('div', { class: 'mt', text: sub })),
+    el('div', {}, el('span', { class: 'lab', text: t('progress') }), el('span', { class: 'val', text: s.state === 'waiting' ? '-' : p > 15 ? t('allDone') : t('weekN', p) }), el('div', { class: 'bar' }, el('i', { style: `width:${Math.round(doneCount(s) / 15 * 100)}%` }))),
+    el('div', {}, el('span', { class: 'lab', text: t('nextClass') }), el('span', { class: 'val', text: nc ? `${fmtDate(nc.date)} · ${t('weekN', nc.week)}` : '-' })),
+    el('div', {}, el('span', { class: 'lab', text: t('nextFee') }), el('span', { class: 'val ' + dueTone(nd), text: nd ? `${fmtDate(nd.date)} · ${money(nd.amount)}` : t('noneDue') })));
+  return r;
+}
+
+// add / import / export
+$('#show-add').addEventListener('click', () => { $('#add-form').hidden = false; $('#add-mentor').value = mentorFilter === 'Arthur' ? 'Arthur' : 'Muki'; $('#add-name').focus(); });
+$('#add-cancel').addEventListener('click', () => { $('#add-form').hidden = true; });
+$('#add-form').addEventListener('submit', async e => {
+  e.preventDefault(); const name = $('#add-name').value.trim(); if (!name) return; const dv = $('#add-day').value;
+  try { await addDoc(collection(db, 'students'), { name, dayIdx: dv === '' ? null : Number(dv), time: $('#add-time').value, start: $('#add-start').value, mentor: $('#add-mentor').value.trim() || 'Muki', state: $('#add-start').value ? 'active' : 'waiting', done: {}, payments: [], dues: [], sessions: [], total: 0, createdAt: Date.now() }); $('#add-form').reset(); $('#add-form').hidden = true; }
+  catch (err) { setStatus(t('saveFail')); }
+});
+$('#import-file').addEventListener('change', async () => {
+  const f = $('#import-file').files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text()); const st = data.students || {}; const ids = Object.keys(st);
+    if (!ids.length) throw new Error('empty');
+    const zone = $('#db-status'); zone.hidden = false; zone.textContent = t('importConfirm', ids.length) + ' ';
+    const yes = el('button', { class: 'btn primary minibtn', type: 'button', text: t('yes') }), no = el('button', { class: 'btn minibtn', type: 'button', text: t('cancel') });
+    yes.addEventListener('click', async () => { const b = writeBatch(db); ids.forEach(id => b.set(doc(db, 'students', id), st[id])); await b.commit(); setStatus(t('importDone', ids.length)); });
+    no.addEventListener('click', () => setStatus('')); zone.append(yes, ' ', no);
+  } catch (e) { setStatus(t('importFail')); }
+  $('#import-file').value = '';
+});
+$('#export-btn').addEventListener('click', () => {
+  const data = { app: 'tomodachi-board', version: 1, savedAt: new Date().toISOString(), students: Object.fromEntries([...students].map(([id, s]) => { const c = Object.assign({}, s); delete c.id; return [id, c]; })) };
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })), download: `tomodachi-board-${todayISO()}.json` });
+  document.body.append(a); a.click(); a.remove();
+});
+
+// ---------- detail ----------
+const sref = () => doc(db, 'students', current);
+async function saveStudent(fields) { try { await updateDoc(sref(), fields); return true; } catch (e) { setStatus(t('saveFail')); return false; } }
+function openDetail(id) { current = id; $('#list-view').hidden = true; $('#detail-view').hidden = false; curWeek = Math.min(progressWeek(students.get(id)), 15); renderDetail(); selectWeek(curWeek); window.scrollTo(0, 0); }
+function closeDetail() { current = null; unsubChecks && unsubChecks(); unsubEntries && unsubEntries(); unsubChecks = unsubEntries = null; $('#detail-view').hidden = true; $('#list-view').hidden = false; }
+$('#back').addEventListener('click', closeDetail);
+const fact = (k, v, cls) => el('div', { class: 'fact' }, el('div', { class: 'k', text: k }), el('div', { class: 'v ' + (cls || ''), text: v }));
+function renderDetail() {
+  const s = students.get(current); if (!s) return;
+  $('#d-name').textContent = s.name; $('#d-slot').textContent = slotText(s);
+  const st = $('#d-status'); st.textContent = ''; st.append(el('span', { class: 'badge' + (isArthur(s) ? ' arthur' : ''), text: t('studentOf', mentorKey(s)) }));
+  const nc = nextClass(s), nd = nextDue(s), p = progressWeek(s); const f = $('#d-facts'); f.textContent = '';
+  f.append(fact(t('progress'), s.state === 'waiting' ? t('notStarted') : p > 15 ? t('allDone') : t('inProgress', p)), fact(t('nextClass'), nc ? `${fmtDate(nc.date)} · ${t('weekN', nc.week)}` : '-'),
+    fact(t('nextFee'), nd ? `${fmtDate(nd.date)} · ${money(nd.amount)} (${dueWhen(nd)})` : t('noneDue'), dueTone(nd)), fact(t('paidTotal'), `${money(sumBy(s.payments || [], 'amount'))} / ${money(s.total || 0)}`));
+  for (const [sel, key] of [['#d-time', 'time'], ['#d-start', 'start'], ['#d-mentor', 'mentor'], ['#d-contact', 'contact'], ['#d-note', 'note'], ['#d-state', 'state'], ['#d-email', 'email']]) if (document.activeElement !== $(sel)) $(sel).value = s[key] || (key === 'state' ? 'active' : '');
+  if (document.activeElement !== $('#d-day')) $('#d-day').value = hasDay(s) ? String(s.dayIdx) : '';
+  const bar = $('#weekbar'); bar.textContent = '';
+  for (let n = 1; n <= 15; n++) { const b = el('button', { type: 'button', class: (s.done || {})['w' + n] ? 'done' : '', 'aria-pressed': String(n === curWeek), text: lang === 'ko' ? n + '주' : 'W' + n }); b.addEventListener('click', () => selectWeek(n)); bar.append(b); }
+  $('#access-state').textContent = s.email ? t('accessOn', s.email) : t('accessOff');
+  renderDues(); renderPayments(); renderSessions(); bindDel();
+}
+for (const [sel, key] of [['#d-time', 'time'], ['#d-start', 'start'], ['#d-mentor', 'mentor'], ['#d-contact', 'contact'], ['#d-note', 'note'], ['#d-state', 'state']]) $(sel).addEventListener('change', () => saveStudent({ [key]: $(sel).value.trim() }));
+$('#d-day').addEventListener('change', () => { const v = $('#d-day').value; saveStudent({ dayIdx: v === '' ? null : Number(v) }); });
+$('#access-form').addEventListener('submit', async e => {
+  e.preventDefault(); const s = students.get(current); const old = normEmail(s.email), nu = normEmail($('#d-email').value);
+  if (old && old !== nu) { try { await deleteDoc(doc(db, 'portal', old)); } catch (err) {} }
+  await saveStudent({ email: nu });
+});
+
+function renderDues() {
+  const s = students.get(current); const list = (s.dues || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const tbl = $('#due-table'); tbl.textContent = '';
+  tbl.append(el('tr', {}, el('th', { text: t('colDue') }), el('th', { text: t('colMemo') }), el('th', { class: 'num', text: t('colAmount') }), el('th', { text: t('colStatus') }), el('th')));
+  if (!list.length) tbl.append(el('tr', {}, el('td', { colspan: '5', class: 'muted', text: t('noDues') })));
+  for (const d of list) {
+    const stCell = el('td');
+    if (d.paidDate) stCell.append(el('span', { class: 'pill good', text: t('received', fmtDate(d.paidDate)) }));
+    else { const b = el('button', { class: 'btn minibtn', type: 'button', text: t('markPaid') }); b.addEventListener('click', () => markDuePaid(d)); stCell.append(el('span', { class: 'pill ' + (daysUntil(d.date) < 0 ? 'bad' : daysUntil(d.date) <= 7 ? 'warn' : 'neutral'), text: dueWhen(d), style: 'margin-right:6px' }), b); }
+    tbl.append(el('tr', { class: d.paidDate ? 'past' : '' }, el('td', { text: fmtDate(d.date) }), el('td', { text: d.label || '' }), el('td', { class: 'num', text: money(d.amount) }), stCell, el('td', {}, delBtn(() => saveStudent({ dues: (s.dues || []).filter(x => x.id !== d.id) })))));
+  }
+}
+function delBtn(fn) { const b = el('button', { class: 'linkbtn', type: 'button', text: t('del') }); b.addEventListener('click', () => { if (b.dataset.armed) fn(); else { b.dataset.armed = '1'; b.textContent = t('reallyDel'); } }); return b; }
+async function markDuePaid(d) {
+  const s = students.get(current); const td = todayISO();
+  const pay = { id: uid(), date: td, amount: Number(d.amount) || 0, account: 'Cash', note: d.label || '', dueId: d.id };
+  if (isArthur(s)) { pay.commission = 0; pay.commissionDate = ''; }
+  await saveStudent({ payments: [...(s.payments || []), pay], dues: (s.dues || []).map(x => x.id === d.id ? Object.assign({}, x, { paidDate: td }) : x) });
+}
+$('#due-form').addEventListener('submit', async e => { e.preventDefault(); const s = students.get(current); const item = { id: uid(), date: $('#due-date').value, amount: Number($('#due-amount').value) || 0, label: $('#due-label').value.trim() }; if (item.date && await saveStudent({ dues: [...(s.dues || []), item] })) $('#due-form').reset(); });
+
+const updatePay = (s, id, patch) => saveStudent({ payments: (s.payments || []).map(y => y.id === id ? Object.assign({}, y, patch) : y) });
+function renderPayments() {
+  const s = students.get(current); const art = isArthur(s);
+  document.querySelectorAll('.arthur-only').forEach(x => { x.hidden = !art; });
+  if (!$('#pay-date').value) $('#pay-date').value = todayISO();
+  const list = (s.payments || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const tbl = $('#pay-table'); tbl.textContent = '';
+  const heads = [t('colPaidDate'), t('colAmount'), t('colMethod')].concat(art ? [t('colComm'), t('colCommDate')] : [], [t('colNote'), '']);
+  tbl.append(el('tr', {}, ...heads.map((h, i) => el('th', { class: (i === 1 || (art && i === 3)) ? 'num' : '', text: h }))));
+  if (!list.length) tbl.append(el('tr', {}, el('td', { colspan: String(heads.length), class: 'muted', text: t('noPaid') })));
+  for (const p of list) {
+    const dc = el('td');
+    if (p.date) dc.textContent = fmtDate(p.date); else { const di = el('input', { type: 'date', 'aria-label': t('colPaidDate') }); di.addEventListener('change', () => di.value && updatePay(s, p.id, { date: di.value })); dc.append(el('span', { class: 'pill warn', text: t('enterDate'), style: 'margin-right:6px' }), di); }
+    const cells = [dc, el('td', { class: 'num', text: money(p.amount) }), el('td', { text: methodLabel(p.account) })];
+    if (art) {
+      const cc = el('td', { class: 'num' }); if (p.commission) cc.textContent = money(p.commission); else { const ci = el('input', { type: 'number', min: '0', step: '0.01', placeholder: '$', style: 'width:80px', 'aria-label': t('colComm') }); ci.addEventListener('change', () => ci.value !== '' && updatePay(s, p.id, { commission: Number(ci.value) })); cc.append(ci); }
+      const cd = el('td'); if (p.commissionDate) cd.textContent = fmtDate(p.commissionDate); else { const ci = el('input', { type: 'date', 'aria-label': t('colCommDate') }); ci.addEventListener('change', () => ci.value && updatePay(s, p.id, { commissionDate: ci.value })); cd.append(ci); }
+      cells.push(cc, cd);
+    }
+    cells.push(el('td', { text: p.note || '' }), el('td', {}, delBtn(() => saveStudent({ payments: (s.payments || []).filter(y => y.id !== p.id) }))));
+    tbl.append(el('tr', {}, ...cells));
+  }
+  const paid = sumBy(list, 'amount'), total = Number(s.total) || 0;
+  $('#pay-total').textContent = t('payTotal', money(paid), total ? money(total) : '', money(Math.max(0, total - paid))) + (art ? t('commTotal', money(sumBy(list, 'commission'))) : '');
+}
+$('#pay-form').addEventListener('submit', async e => {
+  e.preventDefault(); const s = students.get(current);
+  const item = { id: uid(), date: $('#pay-date').value, amount: Number($('#pay-amount').value) || 0, account: $('#pay-account').value.trim() || 'Cash', note: $('#pay-note').value.trim() };
+  if (isArthur(s)) { item.commission = Number($('#pay-comm').value) || 0; item.commissionDate = $('#pay-comm-date').value || ''; }
+  if (await saveStudent({ payments: [...(s.payments || []), item] })) ['#pay-amount', '#pay-comm', '#pay-comm-date', '#pay-note'].forEach(x => { $(x).value = ''; });
+});
+
+function renderSessions() {
+  const s = students.get(current); const td = todayISO();
+  const list = (s.sessions || []).slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  const tbl = $('#sched-table'); tbl.textContent = '';
+  tbl.append(el('tr', {}, ...[t('colWeek'), t('colDate'), t('colTime'), t('colMemo'), ''].map(h => el('th', { text: h }))));
+  if (!list.length) tbl.append(el('tr', {}, el('td', { colspan: '5', class: 'muted', text: t('noSessions') })));
+  for (const x of list) tbl.append(el('tr', { class: x.date < td ? 'past' : x.date === td ? 'today' : '' }, el('td', { text: t('weekN', x.week) }), el('td', { text: fmtDate(x.date) }), el('td', { text: ampm(x.time) }), el('td', { text: x.note || '' }), el('td', {}, delBtn(() => saveStudent({ sessions: (s.sessions || []).filter(y => y.id !== x.id) })))));
+  $('#sched-hint').textContent = s.scheduleNote || '';
+  if (document.activeElement !== $('#sched-week')) $('#sched-week').value = String(Math.min(15, progressWeek(s)));
+  if (!$('#sched-time').value && s.time) $('#sched-time').value = s.time;
+}
+$('#sched-form').addEventListener('submit', async e => { e.preventDefault(); const s = students.get(current); const item = { id: uid(), week: Number($('#sched-week').value), date: $('#sched-date').value, time: $('#sched-time').value, note: $('#sched-note').value.trim() }; if (item.date && await saveStudent({ sessions: [...(s.sessions || []), item] })) { $('#sched-date').value = ''; $('#sched-note').value = ''; } });
+
+// weekly checklist + notes
+function selectWeek(n) {
+  curWeek = n; document.querySelectorAll('#weekbar button').forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === n)));
+  unsubChecks && unsubChecks(); unsubEntries && unsubEntries(); checksData = {}; entriesList = [];
+  renderChecks(); renderEntries();
+  unsubChecks = onSnapshot(doc(db, 'students', current, 'checks', checkDocId(n)), d => { checksData = (d.exists() && d.data().items) || {}; renderChecks(); renderWeekFooter(); }, () => {});
+  unsubEntries = onSnapshot(query(collection(db, 'students', current, 'weeks', 'w' + n, 'entries'), orderBy('at', 'desc'), limit(100)), q => { entriesList = q.docs.map(d => Object.assign({ id: d.id }, d.data())); renderEntries(); }, () => {});
+  renderWeekFooter();
+}
+function renderChecks() {
+  const w = weekOf(curWeek); $('#w-title').textContent = `${t('weekN', curWeek)} · ${L(w.title)}`; $('#w-time').textContent = L(w.time);
+  const box = $('#w-checks'); box.textContent = '';
+  for (const [label, items, req] of w.groups) {
+    box.append(el('div', { class: 'group', text: L(label) }));
+    for (const it of items) {
+      const k = it[0], on = !!checksData[k], id = `c-${curWeek}-${k}`;
+      const row = el('label', { class: 'check' + (on ? ' ok' : ''), for: id });
+      const cb = el('input', { type: 'checkbox', id, checked: on }); cb.addEventListener('change', () => toggleCheck(k, cb.checked));
+      const span = el('span', {}, el('span', { class: 't', text: lang === 'ko' ? it[1] : it[2] })); if (req) span.append(el('span', { class: 'req', text: t('required') }));
+      row.append(cb, span); box.append(row);
+    }
+  }
+}
+let checkBusy = Promise.resolve();
+function toggleCheck(k, val) { const ref = doc(db, 'students', current, 'checks', checkDocId(curWeek)); const next = Object.assign({}, checksData, { [k]: val }); checkBusy = checkBusy.then(() => setDoc(ref, { items: next, at: Date.now() })).catch(() => setStatus(t('saveFail'))); }
+function renderWeekFooter() {
+  const s = students.get(current); if (!s) return; const done = !!(s.done || {})['w' + curWeek];
+  const b = $('#w-done'); b.textContent = done ? t('undoDone') : t('markDone', curWeek); b.className = done ? 'btn' : 'btn primary';
+  const w = weekOf(curWeek); $('#w-done-hint').textContent = t('checks', reqKeys(w).filter(k => checksData[k]).length, reqKeys(w).length);
+}
+$('#w-done').addEventListener('click', () => { const s = students.get(current); const done = !!(s.done || {})['w' + curWeek]; saveStudent({ done: Object.assign({}, s.done || {}, { ['w' + curWeek]: !done }) }); });
+function renderEntries() {
+  const box = $('#entries'); box.textContent = '';
+  if (!entriesList.length) { box.append(el('div', { class: 'small muted', text: t('noEntries') })); return; }
+  for (const e of entriesList) {
+    const card = el('div', { class: 'entry' }, el('div', { class: 'by' }, el('span', { text: fmtStamp(e.at) }), delBtn(() => deleteDoc(doc(db, 'students', current, 'weeks', 'w' + curWeek, 'entries', e.id)).catch(() => setStatus(t('saveFail'))))));
+    if (e.text) card.append(el('p', { text: e.text }));
+    if (Array.isArray(e.photos) && e.photos.length) { const th = el('div', { class: 'thumbs' }); e.photos.forEach(src => { if (typeof src === 'string' && src.startsWith('data:image/')) th.append(el('img', { src, alt: '' })); }); card.append(th); }
+    box.append(card);
+  }
+}
+function shrink(file) {
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const m = 900, sc = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', 0.72)); }; img.onerror = rej; img.src = URL.createObjectURL(file); });
+}
+$('#entry-photos').addEventListener('change', () => { const n = $('#entry-photos').files.length; $('#photo-count').textContent = n ? t('photos', Math.min(n, 3)) : ''; });
+$('#entry-form').addEventListener('submit', async e => {
+  e.preventDefault(); const text = $('#entry-text').value.trim(); const files = [...($('#entry-photos').files || [])].slice(0, 3);
+  if (!text && !files.length) return;
+  const btn = e.submitter || e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = t('uploading');
+  try { const photos = []; for (const f of files) { try { photos.push(await shrink(f)); } catch (err) {} }
+    await addDoc(collection(db, 'students', current, 'weeks', 'w' + curWeek, 'entries'), { text, photos, at: Date.now() });
+    await updateDoc(sref(), { lastAt: Date.now() }); $('#entry-form').reset(); $('#photo-count').textContent = ''; }
+  catch (err) { setStatus(t('saveFail')); }
+  btn.disabled = false; btn.textContent = t('postEntry');
+});
+function bindDel() {
+  const z = $('#del-zone'); z.textContent = ''; const b = el('button', { class: 'btn danger', type: 'button', text: t('delStudent') });
+  b.addEventListener('click', () => { z.textContent = ''; const yes = el('button', { class: 'btn danger', type: 'button', text: t('del') }), no = el('button', { class: 'btn', type: 'button', text: t('cancel') });
+    yes.addEventListener('click', async () => { const s = students.get(current), id = current; closeDetail(); try { if (s && s.email) await deleteDoc(doc(db, 'portal', normEmail(s.email))); await deleteDoc(doc(db, 'students', id)); } catch (e) { setStatus(t('saveFail')); } });
+    no.addEventListener('click', bindDel); z.append(el('span', { class: 'confirm' }, el('span', { text: t('delConfirm') }), yes, no)); });
+  z.append(b);
+}
+
+// ---------- apprentice portal sync (owner writes a safe copy keyed by email) ----------
+function portalPayload(s) {
+  const payments = (s.payments || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  return { name: s.name || '', dayIdx: hasDay(s) ? Number(s.dayIdx) : null, time: s.time || '', progress: progressWeek(s),
+    sessions: (s.sessions || []).map(x => ({ week: x.week, date: x.date, time: x.time || '' })).sort((a, b) => a.date.localeCompare(b.date)),
+    paid: payments.map(p => ({ date: p.date || '', amount: Number(p.amount) || 0 })), paidTotal: sumBy(payments, 'amount'), total: Number(s.total) || 0,
+    dues: (s.dues || []).map(d => ({ date: d.date, amount: Number(d.amount) || 0, paid: !!d.paidDate })).sort((a, b) => a.date.localeCompare(b.date)) };
+}
+let syncing = false;
+async function syncPortals() {
+  if (!owner || syncing) return; syncing = true;
+  try { for (const s of students.values()) { const em = normEmail(s.email); if (!em) continue; const want = portalPayload(s); if (JSON.stringify(portals.get(em)) !== JSON.stringify(want)) { await setDoc(doc(db, 'portal', em), want); portals.set(em, want); } } }
+  catch (e) { setStatus(t('saveFail')); }
+  syncing = false;
+}
+
+// ---------- fees tab ----------
+function renderMoney() {
+  const msel = $('#money-month'); const keep = msel.value;
+  const all = [...students.values()].flatMap(s => (s.payments || []).map(p => Object.assign({ s }, p)));
+  const months = [...new Set(all.map(p => (p.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+  msel.textContent = ''; msel.append(el('option', { value: 'all', text: t('allPeriod') })); months.forEach(m => msel.append(el('option', { value: m, text: t('monthLabel', m) }))); msel.value = months.includes(keep) ? keep : 'all';
+  const mf = $('#money-mentor').value, mo = msel.value;
+  const rows = all.filter(p => matchMentor(p.s, mf) && (mo === 'all' || (p.date || '').startsWith(mo))).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const art = rows.filter(p => isArthur(p.s));
+  const dues = [...students.values()].filter(s => matchMentor(s, mf)).flatMap(s => (s.dues || []).filter(d => !d.paidDate).map(d => Object.assign({ s }, d))).sort((a, b) => a.date.localeCompare(b.date));
+  const sum = $('#money-sum'); sum.textContent = '';
+  sum.append(stat(t('sReceived'), money(sumBy(rows, 'amount')), t('nItems', rows.length)), stat(t('subDue'), money(sumBy(dues, 'amount')), t('nItems', dues.length)));
+  const ct = sumBy(art, 'commission'), cg = sumBy(art.filter(p => p.commissionDate), 'commission');
+  if (mf !== 'Muki') sum.append(stat(t('sArthurComm'), money(ct), ct ? (ct - cg > 0 ? t('commLeft', money(ct - cg)) : t('commAll')) : t('commNone')));
+  const dt = $('#money-due'); dt.textContent = '';
+  dt.append(el('tr', {}, ...[t('colDue'), t('colStudent'), t('colMemo'), t('colAmount'), ''].map((h, i) => el('th', { class: i === 3 ? 'num' : '', text: h }))));
+  if (!dues.length) dt.append(el('tr', {}, el('td', { colspan: '5', class: 'muted', text: t('noDues') })));
+  dues.forEach(d => dt.append(el('tr', {}, el('td', { class: dueTone(d), text: fmtDate(d.date) }), el('td', { text: d.s.name }), el('td', { text: d.label || '' }), el('td', { class: 'num', text: money(d.amount) }), el('td', { class: 'small ' + dueTone(d), text: dueWhen(d) }))));
+  const tbl = $('#money-table'); tbl.textContent = '';
+  tbl.append(el('tr', {}, ...[t('colPaidDate'), t('colStudent'), t('colMentor'), t('colAmount'), t('colMethod'), t('colComm'), t('colCommDate'), t('colNote')].map((h, i) => el('th', { class: [3, 5].includes(i) ? 'num' : '', text: h }))));
+  if (!rows.length) tbl.append(el('tr', {}, el('td', { colspan: '8', class: 'muted', text: t('noPaid') })));
+  rows.forEach(p => tbl.append(el('tr', {}, el('td', { text: p.date ? fmtDate(p.date) : t('noRecord') }), el('td', { text: p.s.name }), el('td', { text: mentorKey(p.s) }), el('td', { class: 'num', text: money(p.amount) }), el('td', { text: methodLabel(p.account) }),
+    el('td', { class: 'num', text: isArthur(p.s) ? money(p.commission) : '-' }), el('td', { text: isArthur(p.s) ? (p.commissionDate ? fmtDate(p.commissionDate) : t('notYet')) : '-' }), el('td', { text: p.note || '' }))));
+}
+$('#money-mentor').addEventListener('change', renderMoney);
+$('#money-month').addEventListener('change', renderMoney);
+
+</script>
+</body>
+</html>

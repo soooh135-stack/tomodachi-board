@@ -1,0 +1,6 @@
+*.json.bak
+backup*.json
+tomodachi-board-*.json
+.firebase/
+.firebaserc
+firestore.rules.local

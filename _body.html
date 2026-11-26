@@ -1,0 +1,176 @@
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><small id="brand-sub">TOMODACHI</small><h1 data-t="appTitle">토모다치 멘토 보드</h1></div>
+    <div class="topright">
+      <div class="langsw" role="group" aria-label="Language"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button></div>
+      <span class="me" id="me"></span>
+      <button class="btn minibtn" type="button" id="signout" hidden data-t="signOut">로그아웃</button>
+    </div>
+  </header>
+
+  <!-- SIGN IN -->
+  <section id="signin" class="panel signin" hidden>
+    <h2 data-t="signInTitle">로그인</h2>
+    <p data-t="signInBody">구글 계정으로 로그인해 주세요. 수강생은 멘토에게 알려준 구글 이메일로 로그인하면 자기 수업 일정과 수강료를 볼 수 있어요.</p>
+    <button class="btn primary" type="button" id="signin-btn" data-t="signInBtn">구글로 로그인</button>
+    <p class="small muted" id="signin-err"></p>
+  </section>
+
+  <nav class="tabs" role="tablist" id="tabs" hidden>
+    <button role="tab" data-tab="mine" aria-selected="false" hidden data-t="tabMine">내 수강 현황</button>
+    <button role="tab" data-tab="students" aria-selected="true" class="owner-only" data-t="tabStudents">수강생</button>
+    <button role="tab" data-tab="money" aria-selected="false" class="owner-only" data-t="tabMoney">수강료</button>
+    <button role="tab" data-tab="curriculum" aria-selected="false" data-t="tabCurr">커리큘럼</button>
+    <button role="tab" data-tab="materials" aria-selected="false" data-t="tabMat">자료실</button>
+  </nav>
+  <div id="db-status" class="notice" hidden></div>
+
+  <section id="tab-mine" hidden><div id="mine"></div></section>
+
+  <section id="tab-students" hidden>
+    <div id="list-view">
+      <div class="chips" id="mfilter">
+        <button type="button" data-m="all" aria-pressed="true" data-t="fAll">전체</button>
+        <button type="button" data-m="Muki" aria-pressed="false" data-t="fMuki">Muki 수강생</button>
+        <button type="button" data-m="Arthur" aria-pressed="false" data-t="fArthur">Arthur 수강생</button>
+      </div>
+      <div class="sum" id="summary"></div>
+      <div id="groups"></div>
+      <div class="rowbtns" style="margin-top:18px">
+        <button class="btn" id="show-add" type="button" data-t="addStudent">수강생 추가</button>
+        <label class="btn" for="import-file" data-t="importBtn">백업 불러오기</label>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button class="btn" id="export-btn" type="button" data-t="exportBtn">백업 저장</button>
+      </div>
+      <form class="add panel" id="add-form" hidden>
+        <label class="f"><span data-t="lName">이름</span><input type="text" id="add-name" required maxlength="40"></label>
+        <label class="f"><span data-t="lDay">정기 수업 요일</span><select id="add-day"></select></label>
+        <label class="f"><span data-t="lTime">시간</span><input type="time" id="add-time" value="11:00"></label>
+        <label class="f"><span data-t="lStart">첫 수업일</span><input type="date" id="add-start"></label>
+        <label class="f"><span data-t="lMentor">담당 멘토</span><input type="text" id="add-mentor" maxlength="40" list="mentor-list" value="Muki"></label>
+        <div class="rowbtns"><button class="btn primary" type="submit" data-t="add">추가</button><button class="btn" type="button" id="add-cancel" data-t="cancel">취소</button></div>
+      </form>
+      <datalist id="mentor-list"><option value="Muki"></option><option value="Arthur"></option></datalist>
+      <datalist id="account-list"><option value="Cash"></option><option value="Muki"></option><option value="TOMODACHI"></option></datalist>
+    </div>
+
+    <div id="detail-view" hidden>
+      <button class="btn" type="button" id="back" data-t="back">← 수강생 목록</button>
+      <div class="panel" style="margin-top:12px">
+        <div class="detail-head">
+          <div><h2 id="d-name" class="big"></h2><div class="slot" id="d-slot"></div></div>
+          <div class="rowbtns" id="d-status"></div>
+        </div>
+        <div class="facts" id="d-facts"></div>
+
+        <div class="section">
+          <h3><span data-t="secFees">수강료</span><span class="small muted" id="pay-total"></span></h3>
+          <div class="sub" data-t="subDue">납부 예정</div>
+          <div class="tbl"><table id="due-table"></table></div>
+          <form class="inline" id="due-form">
+            <label class="f"><span data-t="lDueDate">예정일</span><input type="date" id="due-date" required></label>
+            <label class="f"><span data-t="lAmount">금액 ($)</span><input type="number" id="due-amount" min="0" step="0.01" required></label>
+            <label class="f"><span data-t="lMemo">메모</span><input type="text" id="due-label" maxlength="120"></label>
+            <button class="btn" type="submit" data-t="addDue">예정 추가</button>
+          </form>
+          <div class="sub" data-t="subPaid">받은 기록</div>
+          <div class="tbl"><table id="pay-table"></table></div>
+          <form class="inline" id="pay-form">
+            <label class="f"><span data-t="lPaidDate">받은 날짜</span><input type="date" id="pay-date" required></label>
+            <label class="f"><span data-t="lAmount">금액 ($)</span><input type="number" id="pay-amount" min="0" step="0.01" required></label>
+            <label class="f"><span data-t="lAccount">받은 방법</span><input type="text" id="pay-account" maxlength="40" list="account-list" value="Cash"></label>
+            <label class="f arthur-only"><span data-t="lComm">커미션 ($)</span><input type="number" id="pay-comm" min="0" step="0.01"></label>
+            <label class="f arthur-only"><span data-t="lCommDate">커미션 받은 날</span><input type="date" id="pay-comm-date"></label>
+            <label class="f"><span data-t="lNote">특이사항</span><input type="text" id="pay-note" maxlength="300"></label>
+            <button class="btn" type="submit" data-t="addPaid">받은 기록 추가</button>
+          </form>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secSched">수업 일정</span><span class="small muted" id="sched-hint"></span></h3>
+          <div class="tbl"><table id="sched-table"></table></div>
+          <form class="inline" id="sched-form">
+            <label class="f"><span data-t="lWeek">주차</span><select id="sched-week"></select></label>
+            <label class="f"><span data-t="lDate">날짜</span><input type="date" id="sched-date" required></label>
+            <label class="f"><span data-t="lTime">시간</span><input type="time" id="sched-time"></label>
+            <label class="f"><span data-t="lMemo">메모</span><input type="text" id="sched-note" maxlength="200"></label>
+            <button class="btn" type="submit" data-t="addSched">일정 추가</button>
+          </form>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secWeeks">주차별 체크리스트와 진행 기록</span></h3>
+          <div class="weekbar" id="weekbar"></div>
+          <div class="two">
+            <div>
+              <h3 id="w-title"></h3>
+              <div class="time" id="w-time"></div>
+              <div id="w-checks"></div>
+              <div class="rowbtns" style="margin-top:14px"><button class="btn primary" type="button" id="w-done"></button><span class="small muted" id="w-done-hint"></span></div>
+            </div>
+            <div>
+              <form id="entry-form" class="panel" style="padding:12px">
+                <label class="f" for="entry-text" data-t="entryLabel">진행 기록 (이번 주에 한 것, 피드백, 다음 주에 볼 것)</label>
+                <textarea id="entry-text" maxlength="4000"></textarea>
+                <div class="rowbtns" style="margin-top:8px">
+                  <label class="btn" for="entry-photos" data-t="addPhoto">사진 추가</label>
+                  <input type="file" id="entry-photos" accept="image/*" multiple hidden>
+                  <span class="small muted" id="photo-count"></span>
+                  <button class="btn primary" type="submit" style="margin-left:auto" data-t="postEntry">기록 올리기</button>
+                </div>
+              </form>
+              <div class="entries" id="entries"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secInfo">정보</span></h3>
+          <div class="profile">
+            <label class="f"><span data-t="lDay">정기 수업 요일</span><select id="d-day"></select></label>
+            <label class="f"><span data-t="lTime">시간</span><input type="time" id="d-time"></label>
+            <label class="f"><span data-t="lStart">첫 수업일</span><input type="date" id="d-start"></label>
+            <label class="f"><span data-t="lMentor">담당 멘토</span><input type="text" id="d-mentor" maxlength="40" list="mentor-list"></label>
+            <label class="f"><span data-t="lContact">연락처</span><input type="text" id="d-contact" maxlength="120"></label>
+            <label class="f"><span data-t="lState">상태</span><select id="d-state"><option value="active" data-t="stActive">진행 중</option><option value="waiting" data-t="stWaiting">시작 전</option><option value="paused" data-t="stPaused">일시 중지</option><option value="graduated" data-t="stGrad">수료</option></select></label>
+          </div>
+          <label class="f" style="margin-top:10px"><span data-t="lPrivNote">특이사항 (Muki만 봐요)</span><textarea id="d-note" maxlength="2000" style="min-height:60px"></textarea></label>
+        </div>
+
+        <div class="section">
+          <h3><span data-t="secAccess">수강생 본인 보기</span></h3>
+          <p class="small muted" data-t="accessHelp">수강생의 구글 이메일을 적으면, 그 수강생은 같은 주소로 로그인해서 자기 일정·진행 주차·수강료만 볼 수 있어요. 특이사항, 받은 방법, 커미션, 진행 기록은 보이지 않아요.</p>
+          <form class="inline" id="access-form">
+            <label class="f"><span data-t="lGEmail">수강생 구글 이메일</span><input type="email" id="d-email" maxlength="200" placeholder="name@gmail.com"></label>
+            <button class="btn" type="submit" data-t="saveAccess">저장</button>
+          </form>
+          <div class="small" id="access-state"></div>
+        </div>
+
+        <div class="rowbtns" style="margin-top:18px"><span id="del-zone"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-money" hidden>
+    <h2 data-t="tabMoney">수강료</h2>
+    <div class="rowbtns" style="margin-bottom:12px">
+      <label class="f inline-l"><span data-t="lMentorShort">멘토</span><select id="money-mentor"><option value="all" data-t="fAll">전체</option><option value="Muki">Muki</option><option value="Arthur">Arthur</option></select></label>
+      <label class="f inline-l"><span data-t="lPeriod">기간</span><select id="money-month"></select></label>
+    </div>
+    <div class="sum" id="money-sum"></div>
+    <h3 data-t="subDue">납부 예정</h3>
+    <div class="tbl"><table id="money-due"></table></div>
+    <h3 style="margin-top:18px" data-t="subPaid">받은 기록</h3>
+    <div class="tbl"><table id="money-table"></table></div>
+  </section>
+
+  <section id="tab-curriculum" hidden>
+    <h2 data-t="currTitle">토모다치 수강 일정</h2>
+    <div class="principles owner-only">
+      <div class="notice" data-t="p1"></div>
+      <div class="notice" data-t="p2"></div>
+      <div class="notice" data-t="p3"></div>
+    </div>
+    <div id="curr"></div>
+  </section>
