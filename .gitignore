@@ -4,3 +4,4 @@ tomodachi-board-*.json
 .firebase/
 .firebaserc
 firestore.rules.local
+firebase-debug.log
