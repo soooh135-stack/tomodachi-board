@@ -41,3 +41,26 @@ Object.assign(I18N.en, {
   filesEmpty: 'No files yet.', fileOpen: 'Open', fileReady: 'Open ↗', fileLoading: 'Opening…', fileFail: "Couldn't open the file.",
   upTitle: 'Upload a file (PDF or image, up to 10MB)', upName: 'Title', upGo: 'Upload', upBusy: 'Uploading…', upDone: 'Uploaded.', upTooBig: 'Files must be under 10MB.', upDel: 'Delete', upDelAsk: 'Really delete',
 });
+// Redesign (12-class course, dots, notices, fee cards)
+Object.assign(I18N.ko, {
+  tabHome: '홈', tabStudents: '수강생', tabMoney: '수강료', tabCurr: '커리큘럼', tabMat: '자료실', fAll: '전체', addStudent: '+ 수강생',
+  noticeT: '공지', noticeNew: '새 공지', toMuki: 'Muki 수강생 전체', toArthur: 'Arthur 수강생 전체', toAll: '모두', noticeSend: '보내기', noticeMail: '메일 앱으로도 보내기',
+  noticeHelp: '보낸 공지는 해당 수강생들이 로그인하면 홈에 바로 보여요. "메일 앱으로도 보내기"는 등록된 이메일을 숨은참조로 넣어 메일 앱을 열어요.', noticeSent: '공지를 보냈어요.', noNotices: '아직 공지가 없어요.',
+  otherDays: '다른 요일', arthurStudents: 'Arthur 수강생', classes: '수업 체크', classN: n => `${n}회차`, doneOf: n => `${n} / 12회 완료`, feeDots: '● 1 · 5 · 9회차 수강료',
+  weekOf: n => `${n}주차`, notePh: '특이사항 (예: 12/18~1/3 여행으로 밀림)', savedOk: '저장됨', editStudent: '수강생 정보 수정', linkedShort: '본인 보기 연결됨',
+  paidTotalK: '납부 금액', commK: '받은 커미션', payHist: '납부 기록', commHist: '커미션 기록', feeAllPaid: '✓ 완납',
+  feeNext: (c, d, a) => `다음 납부: ${c}회차 수업 · ${d} 예상 · ${a}`, feeLate: (c, a) => `${c}회차 수강료 ${a} 아직 안 받음`, feeNotePh: '수강료 특이사항',
+  lTotal: '총 수강료 ($)', accessHelp3: '이메일을 넣으면 그 수강생은 이 주소로 로그인해서 이름, 진행 주차, 수강료 안내, 공지, 자료실만 볼 수 있어요.', save: '저장', delStudent: '수강생 삭제',
+  weekBig: n => `${n}주차`, ofTotal: n => `12회 중 ${n}회 완료`, myInfo: '수업 정보', regular: '정기 수업', feeAtClass: n => `${n}회차 수업 때`, currTitle: '커리큘럼 (멘토용)',
+});
+Object.assign(I18N.en, {
+  tabHome: 'Home', tabStudents: 'Apprentices', tabMoney: 'Fees', tabCurr: 'Curriculum', tabMat: 'Materials', fAll: 'All', addStudent: '+ Apprentice',
+  noticeT: 'Notices', noticeNew: 'New notice', toMuki: "All of Muki's", toArthur: "All of Arthur's", toAll: 'Everyone', noticeSend: 'Send', noticeMail: 'Also send by email',
+  noticeHelp: 'Notices show on the home screen of those apprentices when they sign in. "Also send by email" opens your mail app with their emails in BCC.', noticeSent: 'Notice sent.', noNotices: 'No notices yet.',
+  otherDays: 'Other days', arthurStudents: "Arthur's apprentices", classes: 'Classes', classN: n => `Class ${n}`, doneOf: n => `${n} / 12 done`, feeDots: '● Fees at classes 1 · 5 · 9',
+  weekOf: n => `Week ${n}`, notePh: 'Notes (e.g. away 18 Dec – 3 Jan, pushed back)', savedOk: 'Saved', editStudent: 'Edit apprentice', linkedShort: 'access on',
+  paidTotalK: 'Paid', commK: 'Commission received', payHist: 'Payments', commHist: 'Commission', feeAllPaid: '✓ Fully paid',
+  feeNext: (c, d, a) => `Next: class ${c} · around ${d} · ${a}`, feeLate: (c, a) => `Class ${c} fee ${a} not received yet`, feeNotePh: 'Fee notes',
+  lTotal: 'Total fee ($)', accessHelp3: 'Add their email and they can sign in to see only their name, current week, fee reminders, notices and materials.', save: 'Save', delStudent: 'Delete apprentice',
+  weekBig: n => `Week ${n}`, ofTotal: n => `${n} of 12 classes done`, myInfo: 'My classes', regular: 'Regular class', feeAtClass: n => `At class ${n}`, currTitle: 'Curriculum (mentors)',
+});

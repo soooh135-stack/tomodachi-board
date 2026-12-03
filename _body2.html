@@ -1,0 +1,93 @@
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">TOMODACHI</div><div class="date" id="today"></div><small id="brand-sub"></small></div>
+    <div class="topright">
+      <div class="langsw" role="group" aria-label="Language"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">EN</button></div>
+      <div class="rowbtns"><span class="me" id="me"></span><button class="linkbtn" type="button" id="signout" hidden data-t="signOut">로그아웃</button></div>
+    </div>
+  </header>
+
+  <!-- SIGN IN -->
+  <section id="signin" class="signin" hidden>
+    <h2 data-t="signInTitle">로그인</h2>
+    <p class="small muted" data-t="signInBody"></p>
+    <form id="pw-form" class="stackf">
+      <label class="f"><span data-t="lEmail">이메일</span><input type="email" id="si-email" autocomplete="email" required></label>
+      <label class="f"><span data-t="lPw">비밀번호</span><input type="password" id="si-pw" autocomplete="current-password" minlength="6" required></label>
+      <button class="btn primary" type="submit" data-t="signInPw">로그인</button>
+    </form>
+    <div class="rowbtns" style="margin-top:10px;justify-content:space-between">
+      <button class="linkbtn" type="button" id="si-new" data-t="firstTime"></button>
+      <button class="linkbtn" type="button" id="si-reset" data-t="forgotPw"></button>
+    </div>
+    <div class="or"><span data-t="or">또는</span></div>
+    <button class="btn" type="button" id="signin-btn" style="width:100%" data-t="signInBtn"></button>
+    <p class="small" id="signin-err" role="status"></p>
+  </section>
+  <section id="verify" class="signin" hidden>
+    <h2 data-t="verifyTitle"></h2>
+    <p id="verify-body"></p>
+    <div class="rowbtns"><button class="btn primary" type="button" id="verify-done" data-t="verifyDone"></button><button class="btn" type="button" id="verify-again" data-t="verifyAgain"></button></div>
+    <p class="small" id="verify-msg" role="status"></p>
+  </section>
+
+  <nav class="tabs" role="tablist" id="tabs" hidden>
+    <button role="tab" data-tab="mine" aria-selected="false" hidden data-t="tabHome">홈</button>
+    <button role="tab" data-tab="students" aria-selected="true" class="owner-only" data-t="tabStudents">수강생</button>
+    <button role="tab" data-tab="money" aria-selected="false" class="owner-only" data-t="tabMoney">수강료</button>
+    <button role="tab" data-tab="curriculum" aria-selected="false" class="owner-only" data-t="tabCurr">커리큘럼</button>
+    <button role="tab" data-tab="materials" aria-selected="false" data-t="tabMat">자료실</button>
+  </nav>
+  <div id="db-status" class="notice" hidden></div>
+
+  <section id="tab-mine" hidden><div id="mine"></div></section>
+
+  <section id="tab-students" hidden>
+    <div class="rowbtns" style="justify-content:space-between">
+      <div class="seg" id="mfilter" role="group">
+        <button type="button" data-m="all" aria-pressed="true" data-t="fAll">전체</button>
+        <button type="button" data-m="Muki" aria-pressed="false">Muki</button>
+        <button type="button" data-m="Arthur" aria-pressed="false">Arthur</button>
+      </div>
+      <button class="btn minibtn" type="button" id="show-add" data-t="addStudent">+ 수강생</button>
+    </div>
+    <div class="card ncard" style="margin-top:22px">
+      <div class="nhead"><h2>📢 <span data-t="noticeT">공지</span></h2><button class="btn minibtn" type="button" id="n-toggle" data-t="noticeNew">새 공지</button></div>
+      <form id="n-form" class="stackf" style="margin-top:14px" hidden>
+        <div class="seg" id="n-group" role="group">
+          <button type="button" data-g="Muki" aria-pressed="true" data-t="toMuki">Muki 수강생 전체</button>
+          <button type="button" data-g="Arthur" aria-pressed="false" data-t="toArthur">Arthur 수강생 전체</button>
+          <button type="button" data-g="all" aria-pressed="false" data-t="toAll">모두</button>
+        </div>
+        <textarea id="n-text" maxlength="2000" required></textarea>
+        <div class="rowbtns"><button class="btn primary" type="submit" data-t="noticeSend">보내기</button><button class="linkbtn" type="button" id="n-mail" data-t="noticeMail">메일 앱으로도 보내기</button></div>
+        <p class="small muted" style="margin:0" data-t="noticeHelp"></p>
+      </form>
+      <div class="nlist" id="n-list"></div>
+    </div>
+    <div id="groups"></div>
+    <div class="rowbtns" style="margin-top:30px">
+      <label class="linkbtn" for="import-file" data-t="importBtn">백업 불러오기</label>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+      <button class="linkbtn" id="export-btn" type="button" data-t="exportBtn">백업 저장</button>
+    </div>
+  </section>
+
+  <section id="tab-money" hidden>
+    <div class="seg" id="money-filter" role="group">
+      <button type="button" data-m="all" aria-pressed="true" data-t="fAll">전체</button>
+      <button type="button" data-m="Muki" aria-pressed="false">Muki</button>
+      <button type="button" data-m="Arthur" aria-pressed="false">Arthur</button>
+    </div>
+    <div id="money"></div>
+  </section>
+
+  <section id="tab-curriculum" hidden>
+    <h2 style="margin:0 6px 14px" data-t="currTitle">커리큘럼</h2>
+    <div class="principles">
+      <div class="notice" data-t="p1"></div>
+      <div class="notice" data-t="p2"></div>
+      <div class="notice" data-t="p3"></div>
+    </div>
+    <div id="curr" style="margin-top:18px"></div>
+  </section>

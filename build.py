@@ -111,15 +111,17 @@ html = f'''<!doctype html>
 <meta name="robots" content="noindex">
 <title>TOMODACHI Mentor Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
-{rd('_style_base.css')}
-{rd('_style_extra.css')}
-{extra_css}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend+Zetta:wght@200;300;400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<meta name="theme-color" content="#e3e4e8">
+{rd('_style_neu.css')}
 </head>
 <body>
-{rd('_body.html')}
+{rd('_body2.html')}
 {materials}
 </div>
+<div id="scrim" hidden></div>
+<section id="sheet" hidden role="dialog" aria-modal="true"><div id="sheet-body"></div></section>
 <script src="config.js"></script>
 <script>
 {rd('_curr.js')}
@@ -128,7 +130,7 @@ html = f'''<!doctype html>
 {rd('_scripts.js')}
 </script>
 <script type="module">
-{rd('_app.js')}
+{rd('_app2.js')}
 </script>
 </body>
 </html>
