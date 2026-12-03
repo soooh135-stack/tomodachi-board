@@ -38,6 +38,7 @@ home = f'''  <section id="tab-materials" hidden>
 materials = home + articles(rd('_materials_ko.html'), 'ko', KEEP) + '\n' + articles(rd('_materials_en.html'), 'en', KEEP) + '\n' + rd('_materials_new.html') + '\n    </div>\n  </section>\n'
 
 extra_css = '''<style>
+[hidden]{display:none!important}
 .topright{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .langsw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
 .langsw button{appearance:none;border:0;background:none;padding:5px 11px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
