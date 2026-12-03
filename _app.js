@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, doc, onSnapshot, updateDoc, setDoc, addDoc, deleteDoc, query, orderBy, limit, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, doc, onSnapshot, updateDoc, setDoc, addDoc, deleteDoc, query, orderBy, limit, writeBatch, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // ---------- language ----------
 let lang = 'ko';
@@ -59,6 +59,8 @@ function applyLang() {
   renderCurriculum();
   fillDaySelects();
   const ws = $('#sched-week'); const keep = ws.value; ws.textContent = ''; for (let n = 1; n <= 15; n++) ws.append(el('option', { value: String(n), text: t('weekN', n) })); ws.value = keep || '1';
+  const dw = $('#due-week'); const kw = dw.value; dw.textContent = ''; dw.append(el('option', { value: '', text: t('noWeek') })); for (let n = 1; n <= 15; n++) dw.append(el('option', { value: String(n), text: t('weekN', n) })); dw.value = kw || '';
+  renderFiles();
   rerender();
 }
 document.querySelectorAll('.langsw button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('tmb-lang', lang); } catch (e) {} applyLang(); }));
@@ -71,13 +73,53 @@ function showTab(name) {
   try { localStorage.setItem('tmb-tab3', name); } catch (e) {}
 }
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-let curDoc = 'photo';
+let curDoc = null;
 function showDoc(name) {
   curDoc = name;
-  document.querySelectorAll('#matnav button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.doc === name)));
+  $('#mat-home').hidden = !!name; $('#mat-doc').hidden = !name;
   document.querySelectorAll('article.doc').forEach(a => { a.hidden = !(a.dataset.docid === name && a.dataset.lang === lang); });
 }
-document.querySelectorAll('#matnav button').forEach(b => b.addEventListener('click', () => showDoc(b.dataset.doc)));
+document.querySelectorAll('.matcard').forEach(b => b.addEventListener('click', () => { showDoc(b.dataset.doc); window.scrollTo(0, 0); }));
+$('#mat-back').addEventListener('click', () => showDoc(null));
+
+// interactive editing demo + feed demo (in the editing guide)
+const MOTIFS = [
+  '<path d="M100 78v92M100 92c-30-40-70-35-60 5 5 25 40 25 60 13M100 115c-25 10-45 35-30 50 15 10 25-15 30-35M100 92c30-40 70-35 60 5-5 25-40 25-60 13M100 115c25 10 45 35 30 50-15 10-25-15-30-35M100 78c-4-12-9-18-15-23M100 78c4-12 9-18 15-23M100 170c10 18-10 30 0 52"/><circle cx="62" cy="96" r="4"/><circle cx="138" cy="96" r="4"/>',
+  '<path d="M100 215V120M100 170c-18-6-28-18-30-32M100 185c16-4 26-16 28-30"/><ellipse cx="100" cy="92" rx="12" ry="26"/><ellipse cx="100" cy="92" rx="12" ry="26" transform="rotate(60 100 110)"/><ellipse cx="100" cy="92" rx="12" ry="26" transform="rotate(-60 100 110)"/><circle cx="100" cy="110" r="6"/>',
+  '<path d="M100 50l9 58 55 12-55 12-9 58-9-58-55-12 55-12z"/><path d="M150 60l3 14 14 3-14 3-3 14-3-14-14-3 14-3zM55 175l2 9 9 2-9 2-2 9-2-9-9-2 9-2z"/>',
+  '<path d="M100 175c-40-28-58-52-48-74 8-17 33-18 48 2 15-20 40-19 48-2 10 22-8 46-48 74z"/><path d="M100 40v170M92 64h16M96 200l4 12 4-12"/>'
+];
+function tattooSVG(i, fid, bg) {
+  return `<svg viewBox="0 0 200 240" class="tsvg" role="img" aria-label="tattoo"><defs><radialGradient id="sk${fid}" cx="45%" cy="40%" r="75%"><stop offset="0" stop-color="#efcdb4"/><stop offset="1" stop-color="#d9a98a"/></radialGradient></defs><g filter="url(#${fid})"><rect width="200" height="240" fill="${bg || '#f4efe9'}"/><rect x="${bg ? 22 : 0}" y="0" width="${bg ? 156 : 200}" height="240" rx="${bg ? 70 : 0}" fill="url(#sk${fid})"/><g fill="none" stroke="#26262b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${MOTIFS[i % MOTIFS.length]}</g></g>
+  <filter id="${fid}" color-interpolation-filters="sRGB"><feColorMatrix class="m1" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/><feColorMatrix class="m2" type="saturate" values="1"/><feColorMatrix class="m3" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>`;
+}
+function applyEdit(svg, v) {
+  const k = v.temp / 100 * 0.2, m = v.tint / 100 * 0.15, b = v.bri / 100 * 0.45, c = 1 + v.con / 100, o = 0.5 * (1 - c) + b;
+  svg.querySelector('.m1').setAttribute('values', `${1 + k} 0 0 0 0 0 ${1 - m} 0 0 0 0 0 ${1 - k} 0 0 0 0 0 1 0`);
+  svg.querySelector('.m2').setAttribute('values', String(v.sat / 100));
+  svg.querySelector('.m3').setAttribute('values', `${c} 0 0 0 ${o} 0 ${c} 0 0 ${o} 0 0 ${c} 0 ${o} 0 0 0 1 0`);
+}
+let demoN = 0;
+function initDemos() {
+  document.querySelectorAll('.editdemo').forEach(box => {
+    const fid = 'ed' + (demoN++); box.querySelector('.ed-view').innerHTML = tattooSVG(0, fid);
+    const svg = box.querySelector('svg'), get = () => Object.fromEntries([...box.querySelectorAll('input[type=range]')].map(r => [r.dataset.k, Number(r.value)]));
+    box.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => applyEdit(svg, get())));
+    box.querySelector('.ed-reset').addEventListener('click', () => { box.querySelectorAll('input[type=range]').forEach(r => { r.value = r.dataset.k === 'sat' ? 100 : 0; }); applyEdit(svg, get()); });
+  });
+  const BAD = [{ temp: 60, tint: 0, sat: 140, bri: 10, con: 20, bg: '#c9d6ea' }, { temp: -70, tint: 20, sat: 90, bri: -20, con: -10, bg: '#222' }, { temp: 10, tint: -40, sat: 60, bri: 25, con: -30, bg: '#f4efe9' }, { temp: -20, tint: 40, sat: 170, bri: -5, con: 40, bg: '#7a5b45' }, { temp: 80, tint: 10, sat: 110, bri: -25, con: 10, bg: '#e9e2ff' }, { temp: -40, tint: -10, sat: 40, bri: 15, con: 35, bg: '#333' }, { temp: 30, tint: 30, sat: 150, bri: 30, con: -20, bg: '#dfe9d8' }, { temp: -90, tint: 0, sat: 80, bri: 0, con: 0, bg: '#fff' }, { temp: 50, tint: -20, sat: 120, bri: -30, con: 30, bg: '#a3b1c6' }];
+  document.querySelectorAll('.feeddemo').forEach(box => {
+    const grid = box.querySelector('.feedgrid'), cap = box.querySelector('.feedcap'), ko = box.closest('[data-lang]').dataset.lang === 'ko';
+    const draw = mode => {
+      grid.innerHTML = Array.from({ length: 9 }, (_, i) => `<div class="ft">${tattooSVG(i, 'fd' + (demoN++), mode === 'bad' ? BAD[i].bg : '#ece6df')}</div>`).join('');
+      grid.querySelectorAll('svg').forEach((svg, i) => applyEdit(svg, mode === 'bad' ? BAD[i] : { temp: 8, tint: 0, sat: 95, bri: 3, con: 8 }));
+      box.querySelectorAll('[data-feed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.feed === mode)));
+      cap.textContent = mode === 'bad' ? (ko ? '색온도 · 밝기 · 배경이 제각각이라 타투보다 사진 차이가 먼저 보여요.' : 'Temperature, brightness and backgrounds all differ, so you notice the photos before the tattoos.') : (ko ? '같은 색온도, 비슷한 밝기, 같은 배경, 타투가 화면 가운데.' : 'Same temperature, similar brightness, same background, tattoo centred.');
+    };
+    box.querySelectorAll('[data-feed]').forEach(b => b.addEventListener('click', () => draw(b.dataset.feed)));
+    draw('good');
+  });
+}
 
 function weekCard(w) {
   const card = el('div', { class: 'cw' });
@@ -93,6 +135,8 @@ const cfg = window.FIREBASE_CONFIG;
 let auth = null, db = null, me = null, owner = false;
 let students = new Map(), portals = new Map(), current = null, curWeek = 1;
 let mentorFilter = 'all'; try { mentorFilter = localStorage.getItem('tmb-mentor') || 'all'; } catch (e) {}
+let files = [], lastPortal;
+const fileUrls = {};
 let unsubs = [], unsubChecks = null, unsubEntries = null, checksData = {}, entriesList = [];
 
 function rerender() {
@@ -101,6 +145,7 @@ function rerender() {
 }
 
 renderScripts();
+initDemos();
 applyLang();
 
 if (!cfg) {
@@ -115,18 +160,40 @@ if (!cfg) {
 $('#signin-btn').addEventListener('click', async () => {
   const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await signInWithPopup(auth, p); }
-  catch (e) { if (/popup/.test(e.code || '')) { try { await signInWithRedirect(auth, p); } catch (e2) { $('#signin-err').textContent = e2.message; } } else $('#signin-err').textContent = e.message; }
+  catch (e) { if (/popup/.test(e.code || '')) { try { await signInWithRedirect(auth, p); } catch (e2) { $('#signin-err').textContent = t('errOther', e2.code || e2.message); } } else $('#signin-err').textContent = t('errOther', e.code || e.message); }
 });
+const authErr = e => { const c = (e && e.code) || ''; return /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? t('errWrong') : /email-already-in-use/.test(c) ? t('errExists') : /weak-password/.test(c) ? t('errWeak') : t('errOther', c || (e && e.message)); };
+const creds = () => ({ email: $('#si-email').value.trim(), pw: $('#si-pw').value });
+$('#pw-form').addEventListener('submit', async e => {
+  e.preventDefault(); const { email, pw } = creds(); $('#signin-err').textContent = '';
+  try { await signInWithEmailAndPassword(auth, email, pw); } catch (err) { $('#signin-err').textContent = authErr(err); }
+});
+$('#si-new').addEventListener('click', async () => {
+  const { email, pw } = creds(); if (!email) { $('#signin-err').textContent = t('needEmail'); return; } if (pw.length < 6) { $('#signin-err').textContent = t('needPw'); return; }
+  try { const r = await createUserWithEmailAndPassword(auth, email, pw); await sendEmailVerification(r.user); } catch (err) { $('#signin-err').textContent = authErr(err); }
+});
+$('#si-reset').addEventListener('click', async () => {
+  const { email } = creds(); if (!email) { $('#signin-err').textContent = t('needEmail'); return; }
+  try { await sendPasswordResetEmail(auth, email); $('#signin-err').textContent = t('resetSent', email); } catch (err) { $('#signin-err').textContent = authErr(err); }
+});
+$('#verify-done').addEventListener('click', async () => {
+  if (!auth.currentUser) return; await auth.currentUser.reload();
+  if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); $('#verify').hidden = true; start(auth.currentUser); } else $('#verify-msg').textContent = t('verifyNot');
+});
+$('#verify-again').addEventListener('click', async () => { try { await sendEmailVerification(auth.currentUser); $('#verify-msg').textContent = t('verifySent'); } catch (err) { $('#verify-msg').textContent = authErr(err); } });
 $('#signout').addEventListener('click', () => signOut(auth));
 
+const ALL_TABS = ['mine', 'students', 'money', 'curriculum', 'materials'];
 function showSignIn() {
-  me = null; owner = false; $('#signin').hidden = false; $('#tabs').hidden = true; $('#signout').hidden = true; $('#me').textContent = '';
-  ['mine', 'students', 'money', 'curriculum', 'materials'].forEach(x => { $('#tab-' + x).hidden = true; });
+  me = null; owner = false; $('#signin').hidden = false; $('#verify').hidden = true; $('#tabs').hidden = true; $('#signout').hidden = true; $('#me').textContent = '';
+  ALL_TABS.forEach(x => { $('#tab-' + x).hidden = true; });
   setStatus('');
 }
 function start(u) {
   me = u; owner = false;
-  $('#signin').hidden = true; $('#tabs').hidden = false; $('#signout').hidden = false; $('#me').textContent = u.email;
+  $('#signin').hidden = true; $('#signout').hidden = false; $('#me').textContent = u.email;
+  if (!u.emailVerified) { $('#verify').hidden = false; $('#verify-body').textContent = t('verifyBody', u.email); $('#tabs').hidden = true; ALL_TABS.forEach(x => { $('#tab-' + x).hidden = true; }); return; }
+  $('#verify').hidden = true; $('#tabs').hidden = false;
   setStatus(t('loading'));
   // Owner = whoever the Firestore rules let read students/. Everyone else gets the apprentice view.
   let decided = false;
@@ -144,11 +211,11 @@ function setMode(isOwner) {
   document.querySelectorAll('.owner-only').forEach(x => { x.hidden = !owner; });
   document.querySelector('nav.tabs [data-tab="mine"]').hidden = owner;
   $('#brand-sub').textContent = owner ? 'TOMODACHI · Muki' : 'TOMODACHI · Apprentice';
+  subFiles();
   if (owner) ownerInit(); else studentInit();
 }
 
 // ---------- apprentice view ----------
-let lastPortal;
 function studentInit() {
   showTab('mine'); setStatus(t('loading'));
   const email = normEmail(me.email);
@@ -157,26 +224,27 @@ function studentInit() {
 function renderMine(p) {
   const box = $('#mine'); box.textContent = '';
   if (!p) { box.append(el('div', { class: 'panel' }, el('h2', { text: t('notLinked') }), el('p', { text: t('notLinkedBody', me ? me.email : '') }))); return; }
-  const td = todayISO();
-  const nc = (p.sessions || []).filter(x => x.date >= td).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const nd = (p.dues || []).filter(d => !d.paid).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const td = todayISO(), sessions = (p.sessions || []).slice().sort((a, b) => a.date.localeCompare(b.date)), dues = p.dues || [];
+  const nc = sessions.find(x => x.date >= td);
   box.append(el('div', { class: 'mine-head' }, el('div', { class: 'hello', text: t('hello', p.name) }), el('div', { class: 'slot', text: slotText(p) })));
   const fact = (k, v, cls) => el('div', { class: 'fact' }, el('div', { class: 'k', text: k }), el('div', { class: 'v ' + (cls || ''), text: v }));
+  const nd = dues.filter(d => !d.paid).sort((a, b) => a.date.localeCompare(b.date))[0];
   box.append(el('div', { class: 'facts' },
-    fact(t('progress'), p.progress > 15 ? t('allDone') : t('inProgress', p.progress)),
+    fact(t('progress'), p.progress > 15 ? t('allDone') : t('mineProg', p.progress)),
     fact(t('nextClass'), nc ? `${fmtDate(nc.date)} ${ampm(nc.time)} · ${t('weekN', nc.week)}` : '-'),
-    fact(t('nextFee'), nd ? `${fmtDate(nd.date)} · ${money(nd.amount)}` : t('noneDue'), nd ? dueTone(nd) : ''),
-    fact(t('paidSoFar'), money(p.paidTotal))));
-  const w = weekOf(Math.min(p.progress || 1, 15)); if (w) { const c = weekCard(w); c.style.marginTop = '14px'; box.append(c); }
-  const st = el('div', { class: 'panel', style: 'margin-top:14px' }, el('h3', { text: t('secSched') }));
-  const tb = el('table'); tb.append(el('tr', {}, el('th', { text: t('colWeek') }), el('th', { text: t('colDate') }), el('th', { text: t('colTime') })));
-  (p.sessions || []).slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(x => tb.append(el('tr', { class: x.date < td ? 'past' : x.date === td ? 'today' : '' }, el('td', { text: t('weekN', x.week) }), el('td', { text: fmtDate(x.date) }), el('td', { text: ampm(x.time) }))));
-  st.append(el('div', { class: 'tbl' }, tb)); box.append(st);
-  const pt = el('div', { class: 'panel', style: 'margin-top:14px' }, el('h3', { text: t('secFees') }));
-  const tb2 = el('table'); tb2.append(el('tr', {}, el('th', { text: t('colDate') }), el('th', { text: t('colItem') }), el('th', { class: 'num', text: t('colAmount') }), el('th', { text: t('colStatus') })));
-  const rows = [...(p.paid || []).map(x => ({ date: x.date, amount: x.amount, st: t('paidDone') })), ...(p.dues || []).filter(d => !d.paid).map(d => ({ date: d.date, amount: d.amount, st: t('planned') }))].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-  rows.forEach(r => tb2.append(el('tr', {}, el('td', { text: r.date ? fmtDate(r.date) : '-' }), el('td', { text: t('fee') }), el('td', { class: 'num', text: money(r.amount) }), el('td', { text: r.st }))));
-  pt.append(el('div', { class: 'tbl' }, tb2), el('p', { class: 'small muted', text: t('paidOf', money(p.paidTotal), money(p.total)) })); box.append(pt);
+    fact(t('nextFee'), nd ? `${nd.week ? t('weekN', nd.week) + ' · ' : ''}${fmtDate(nd.date)} · ${money(nd.amount)}` : t('noneDue'), nd ? dueTone(nd) : '')));
+  if (dues.length) {
+    const fb = el('div', { class: 'panel feebox', style: 'margin-top:14px' }, el('h3', { text: '💰 ' + t('feeNotice') }));
+    dues.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(d => fb.append(el('div', { class: 'feerow' + (d.paid ? ' paid' : '') },
+      el('b', { text: d.week ? t('feeAtWeek', d.week) : t('fee') }), el('span', { text: `${fmtDate(d.date)} · ${money(d.amount)}` }), el('span', { class: 'pill ' + (d.paid ? 'good' : 'warn'), text: d.paid ? t('feePaid') : t('feeDue') }))));
+    box.append(fb);
+  }
+  const st = el('div', { class: 'panel', style: 'margin-top:14px' }, el('h3', { text: t('mineSched') }));
+  if (!sessions.length) st.append(el('p', { class: 'muted', text: t('mineNone') }));
+  else { const ul = el('div', { class: 'mlist' }); sessions.forEach(x => { const fee = dues.find(d => d.week && d.week === x.week);
+    ul.append(el('div', { class: 'mrow' + (x.date < td ? ' past' : x.date === td ? ' today' : '') }, el('span', { class: 'wk', text: t('weekN', x.week) }), el('span', { class: 'dt', text: `${fmtDate(x.date)} · ${ampm(x.time)}` }), fee ? el('span', { class: 'pill ' + (fee.paid ? 'good' : 'warn'), text: t('feeBadge') }) : null)); });
+    st.append(ul); }
+  box.append(st);
 }
 
 // ---------- owner ----------
@@ -280,16 +348,17 @@ $('#access-form').addEventListener('submit', async e => {
   await saveStudent({ email: nu });
 });
 
+function dueWeek(s, d) { if (d.week) return Number(d.week); const m = /(\d+)\s*주차|week\s*(\d+)/i.exec(d.label || ''); if (m) return Number(m[1] || m[2]); const ses = (s.sessions || []).find(x => x.date === d.date); return ses ? Number(ses.week) : null; }
 function renderDues() {
   const s = students.get(current); const list = (s.dues || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   const tbl = $('#due-table'); tbl.textContent = '';
-  tbl.append(el('tr', {}, el('th', { text: t('colDue') }), el('th', { text: t('colMemo') }), el('th', { class: 'num', text: t('colAmount') }), el('th', { text: t('colStatus') }), el('th')));
-  if (!list.length) tbl.append(el('tr', {}, el('td', { colspan: '5', class: 'muted', text: t('noDues') })));
+  tbl.append(el('tr', {}, el('th', { text: t('colDue') }), el('th', { text: t('colWeek') }), el('th', { text: t('colMemo') }), el('th', { class: 'num', text: t('colAmount') }), el('th', { text: t('colStatus') }), el('th')));
+  if (!list.length) tbl.append(el('tr', {}, el('td', { colspan: '6', class: 'muted', text: t('noDues') })));
   for (const d of list) {
     const stCell = el('td');
     if (d.paidDate) stCell.append(el('span', { class: 'pill good', text: t('received', fmtDate(d.paidDate)) }));
     else { const b = el('button', { class: 'btn minibtn', type: 'button', text: t('markPaid') }); b.addEventListener('click', () => markDuePaid(d)); stCell.append(el('span', { class: 'pill ' + (daysUntil(d.date) < 0 ? 'bad' : daysUntil(d.date) <= 7 ? 'warn' : 'neutral'), text: dueWhen(d), style: 'margin-right:6px' }), b); }
-    tbl.append(el('tr', { class: d.paidDate ? 'past' : '' }, el('td', { text: fmtDate(d.date) }), el('td', { text: d.label || '' }), el('td', { class: 'num', text: money(d.amount) }), stCell, el('td', {}, delBtn(() => saveStudent({ dues: (s.dues || []).filter(x => x.id !== d.id) })))));
+    const dw = dueWeek(s, d); tbl.append(el('tr', { class: d.paidDate ? 'past' : '' }, el('td', { text: fmtDate(d.date) }), el('td', { text: dw ? t('weekN', dw) : '-' }), el('td', { text: d.label || '' }), el('td', { class: 'num', text: money(d.amount) }), stCell, el('td', {}, delBtn(() => saveStudent({ dues: (s.dues || []).filter(x => x.id !== d.id) })))));
   }
 }
 function delBtn(fn) { const b = el('button', { class: 'linkbtn', type: 'button', text: t('del') }); b.addEventListener('click', () => { if (b.dataset.armed) fn(); else { b.dataset.armed = '1'; b.textContent = t('reallyDel'); } }); return b; }
@@ -299,7 +368,7 @@ async function markDuePaid(d) {
   if (isArthur(s)) { pay.commission = 0; pay.commissionDate = ''; }
   await saveStudent({ payments: [...(s.payments || []), pay], dues: (s.dues || []).map(x => x.id === d.id ? Object.assign({}, x, { paidDate: td }) : x) });
 }
-$('#due-form').addEventListener('submit', async e => { e.preventDefault(); const s = students.get(current); const item = { id: uid(), date: $('#due-date').value, amount: Number($('#due-amount').value) || 0, label: $('#due-label').value.trim() }; if (item.date && await saveStudent({ dues: [...(s.dues || []), item] })) $('#due-form').reset(); });
+$('#due-form').addEventListener('submit', async e => { e.preventDefault(); const s = students.get(current); const item = { id: uid(), date: $('#due-date').value, amount: Number($('#due-amount').value) || 0, label: $('#due-label').value.trim() }; if ($('#due-week').value) item.week = Number($('#due-week').value); if (item.date && await saveStudent({ dues: [...(s.dues || []), item] })) $('#due-form').reset(); });
 
 const updatePay = (s, id, patch) => saveStudent({ payments: (s.payments || []).map(y => y.id === id ? Object.assign({}, y, patch) : y) });
 function renderPayments() {
@@ -339,7 +408,8 @@ function renderSessions() {
   const tbl = $('#sched-table'); tbl.textContent = '';
   tbl.append(el('tr', {}, ...[t('colWeek'), t('colDate'), t('colTime'), t('colMemo'), ''].map(h => el('th', { text: h }))));
   if (!list.length) tbl.append(el('tr', {}, el('td', { colspan: '5', class: 'muted', text: t('noSessions') })));
-  for (const x of list) tbl.append(el('tr', { class: x.date < td ? 'past' : x.date === td ? 'today' : '' }, el('td', { text: t('weekN', x.week) }), el('td', { text: fmtDate(x.date) }), el('td', { text: ampm(x.time) }), el('td', { text: x.note || '' }), el('td', {}, delBtn(() => saveStudent({ sessions: (s.sessions || []).filter(y => y.id !== x.id) })))));
+  const feeWeeks = new Set((s.dues || []).map(d => dueWeek(s, d)).filter(Boolean));
+  for (const x of list) tbl.append(el('tr', { class: x.date < td ? 'past' : x.date === td ? 'today' : '' }, el('td', {}, document.createTextNode(t('weekN', x.week) + ' '), feeWeeks.has(Number(x.week)) ? el('span', { class: 'pill warn', text: t('feeBadge') }) : null), el('td', { text: fmtDate(x.date) }), el('td', { text: ampm(x.time) }), el('td', { text: x.note || '' }), el('td', {}, delBtn(() => saveStudent({ sessions: (s.sessions || []).filter(y => y.id !== x.id) })))));
   $('#sched-hint').textContent = s.scheduleNote || '';
   if (document.activeElement !== $('#sched-week')) $('#sched-week').value = String(Math.min(15, progressWeek(s)));
   if (!$('#sched-time').value && s.time) $('#sched-time').value = s.time;
@@ -411,11 +481,9 @@ function bindDel() {
 
 // ---------- apprentice portal sync (owner writes a safe copy keyed by email) ----------
 function portalPayload(s) {
-  const payments = (s.payments || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   return { name: s.name || '', dayIdx: hasDay(s) ? Number(s.dayIdx) : null, time: s.time || '', progress: progressWeek(s),
-    sessions: (s.sessions || []).map(x => ({ week: x.week, date: x.date, time: x.time || '' })).sort((a, b) => a.date.localeCompare(b.date)),
-    paid: payments.map(p => ({ date: p.date || '', amount: Number(p.amount) || 0 })), paidTotal: sumBy(payments, 'amount'), total: Number(s.total) || 0,
-    dues: (s.dues || []).map(d => ({ date: d.date, amount: Number(d.amount) || 0, paid: !!d.paidDate })).sort((a, b) => a.date.localeCompare(b.date)) };
+    sessions: (s.sessions || []).map(x => ({ week: Number(x.week) || 0, date: x.date, time: x.time || '' })).sort((a, b) => a.date.localeCompare(b.date)),
+    dues: (s.dues || []).map(d => ({ week: dueWeek(s, d), date: d.date, amount: Number(d.amount) || 0, paid: !!d.paidDate })).sort((a, b) => a.date.localeCompare(b.date)) };
 }
 let syncing = false;
 async function syncPortals() {
@@ -451,3 +519,43 @@ function renderMoney() {
 }
 $('#money-mentor').addEventListener('change', renderMoney);
 $('#money-month').addEventListener('change', renderMoney);
+
+// ---------- file library (PDFs stored in Firestore in chunks, readable by the mentor and registered apprentices) ----------
+function subFiles() {
+  unsubs.push(onSnapshot(query(collection(db, 'files'), orderBy('order')), q => { files = q.docs.map(d => Object.assign({ id: d.id }, d.data())); renderFiles(); }, () => { files = []; renderFiles(); }));
+}
+function renderFiles() {
+  const box = $('#files-list'); if (!box) return; box.textContent = '';
+  if (!files.length) box.append(el('p', { class: 'small muted', text: t('filesEmpty') }));
+  for (const f of files) {
+    const title = (lang === 'en' && f.titleEn) || f.title || f.name;
+    const row = el('div', { class: 'filerow' }, el('span', { class: 'ic', text: /pdf/.test(f.type || '') ? '📕' : '🖼️' }), el('div', { class: 'fn' }, el('b', { text: title }), el('small', { text: `${f.name} · ${(f.size / 1048576).toFixed(1)}MB` })));
+    const btn = el('a', { class: 'btn primary minibtn', href: fileUrls[f.id] || '#', target: '_blank', rel: 'noopener', text: fileUrls[f.id] ? t('fileReady') : t('fileOpen') });
+    if (!fileUrls[f.id]) btn.addEventListener('click', async e => {
+      e.preventDefault(); btn.textContent = t('fileLoading');
+      try {
+        const q = await getDocs(collection(db, 'files', f.id, 'c')); const parts = q.docs.map(d => d.data()).sort((a, b) => a.i - b.i).map(x => x.d).join('');
+        const bin = atob(parts), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        fileUrls[f.id] = URL.createObjectURL(new Blob([arr], { type: f.type || 'application/pdf' }));
+        btn.href = fileUrls[f.id]; btn.textContent = t('fileReady');
+        const w = window.open(fileUrls[f.id], '_blank'); if (!w) btn.focus();
+      } catch (err) { btn.textContent = t('fileFail'); }
+    });
+    row.append(btn);
+    if (owner) row.append(delBtn(async () => { try { const q = await getDocs(collection(db, 'files', f.id, 'c')); for (const d of q.docs) await deleteDoc(d.ref); await deleteDoc(doc(db, 'files', f.id)); } catch (err) { setStatus(t('saveFail')); } }));
+    box.append(row);
+  }
+}
+$('#up-form').addEventListener('submit', async e => {
+  e.preventDefault(); const f = $('#up-file').files[0]; if (!f) return; const msg = $('#up-msg');
+  if (f.size > 10 * 1048576) { msg.textContent = t('upTooBig'); return; }
+  const btn = e.submitter || $('#up-go'); btn.disabled = true; msg.textContent = t('upBusy');
+  try {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+    const id = 'f' + Date.now().toString(36), SZ = 900000, n = Math.ceil(b64.length / SZ);
+    for (let i = 0; i < n; i++) await setDoc(doc(db, 'files', id, 'c', String(i)), { i, d: b64.slice(i * SZ, (i + 1) * SZ) });
+    await setDoc(doc(db, 'files', id), { title: $('#up-title').value.trim() || f.name, name: f.name, type: f.type, size: f.size, n, order: Date.now(), at: Date.now() });
+    $('#up-form').reset(); msg.textContent = t('upDone');
+  } catch (err) { msg.textContent = t('saveFail') + ' ' + (err.code || ''); }
+  btn.disabled = false;
+});

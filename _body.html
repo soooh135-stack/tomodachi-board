@@ -11,16 +11,33 @@
   <!-- SIGN IN -->
   <section id="signin" class="panel signin" hidden>
     <h2 data-t="signInTitle">로그인</h2>
-    <p data-t="signInBody">구글 계정으로 로그인해 주세요. 수강생은 멘토에게 알려준 구글 이메일로 로그인하면 자기 수업 일정과 수강료를 볼 수 있어요.</p>
-    <button class="btn primary" type="button" id="signin-btn" data-t="signInBtn">구글로 로그인</button>
-    <p class="small muted" id="signin-err"></p>
+    <p class="small muted" data-t="signInBody">멘토가 등록해 준 이메일로 로그인해요.</p>
+    <form id="pw-form" class="stackf">
+      <label class="f"><span data-t="lEmail">이메일</span><input type="email" id="si-email" autocomplete="email" required></label>
+      <label class="f"><span data-t="lPw">비밀번호</span><input type="password" id="si-pw" autocomplete="current-password" minlength="6" required></label>
+      <button class="btn primary" type="submit" id="si-go" data-t="signInPw">로그인</button>
+    </form>
+    <div class="rowbtns" style="margin-top:8px">
+      <button class="linkbtn" type="button" id="si-new" data-t="firstTime">처음이에요 (비밀번호 만들기)</button>
+      <button class="linkbtn" type="button" id="si-reset" data-t="forgotPw">비밀번호를 잊었어요</button>
+    </div>
+    <div class="or"><span data-t="or">또는</span></div>
+    <button class="btn" type="button" id="signin-btn" data-t="signInBtn">구글로 로그인</button>
+    <p class="small" id="signin-err" role="status"></p>
+  </section>
+
+  <section id="verify" class="panel signin" hidden>
+    <h2 data-t="verifyTitle">메일함을 확인해 주세요</h2>
+    <p id="verify-body"></p>
+    <div class="rowbtns"><button class="btn primary" type="button" id="verify-done" data-t="verifyDone">인증했어요</button><button class="btn" type="button" id="verify-again" data-t="verifyAgain">메일 다시 보내기</button></div>
+    <p class="small" id="verify-msg" role="status"></p>
   </section>
 
   <nav class="tabs" role="tablist" id="tabs" hidden>
     <button role="tab" data-tab="mine" aria-selected="false" hidden data-t="tabMine">내 수강 현황</button>
     <button role="tab" data-tab="students" aria-selected="true" class="owner-only" data-t="tabStudents">수강생</button>
     <button role="tab" data-tab="money" aria-selected="false" class="owner-only" data-t="tabMoney">수강료</button>
-    <button role="tab" data-tab="curriculum" aria-selected="false" data-t="tabCurr">커리큘럼</button>
+    <button role="tab" data-tab="curriculum" aria-selected="false" class="owner-only" data-t="tabCurr">커리큘럼</button>
     <button role="tab" data-tab="materials" aria-selected="false" data-t="tabMat">자료실</button>
   </nav>
   <div id="db-status" class="notice" hidden></div>
@@ -69,6 +86,7 @@
           <div class="tbl"><table id="due-table"></table></div>
           <form class="inline" id="due-form">
             <label class="f"><span data-t="lDueDate">예정일</span><input type="date" id="due-date" required></label>
+            <label class="f"><span data-t="lDueWeek">수업 주차</span><select id="due-week"></select></label>
             <label class="f"><span data-t="lAmount">금액 ($)</span><input type="number" id="due-amount" min="0" step="0.01" required></label>
             <label class="f"><span data-t="lMemo">메모</span><input type="text" id="due-label" maxlength="120"></label>
             <button class="btn" type="submit" data-t="addDue">예정 추가</button>
@@ -139,9 +157,9 @@
 
         <div class="section">
           <h3><span data-t="secAccess">수강생 본인 보기</span></h3>
-          <p class="small muted" data-t="accessHelp">수강생의 구글 이메일을 적으면, 그 수강생은 같은 주소로 로그인해서 자기 일정·진행 주차·수강료만 볼 수 있어요. 특이사항, 받은 방법, 커미션, 진행 기록은 보이지 않아요.</p>
+          <p class="small muted" data-t="accessHelp2">수강생의 구글 이메일을 적으면, 그 수강생은 같은 주소로 로그인해서 자기 일정·진행 주차·수강료만 볼 수 있어요. 특이사항, 받은 방법, 커미션, 진행 기록은 보이지 않아요.</p>
           <form class="inline" id="access-form">
-            <label class="f"><span data-t="lGEmail">수강생 구글 이메일</span><input type="email" id="d-email" maxlength="200" placeholder="name@gmail.com"></label>
+            <label class="f"><span data-t="lSEmail">수강생 이메일</span><input type="email" id="d-email" maxlength="200" placeholder="name@gmail.com"></label>
             <button class="btn" type="submit" data-t="saveAccess">저장</button>
           </form>
           <div class="small" id="access-state"></div>
