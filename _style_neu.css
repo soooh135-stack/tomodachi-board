@@ -102,6 +102,11 @@ nav.tabs button[aria-selected="true"]{background:var(--bg);box-shadow:var(--rais
 .plist{display:flex;flex-direction:column;gap:4px;font-size:13.5px}
 .plist .pr{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
 .plist .pr:last-child{border-bottom:0}
+.tap{appearance:none;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.pr.tap .ed{color:var(--muted);font-size:12px}
+.predit{display:flex;flex-direction:column;gap:8px;border-radius:var(--r-sm);box-shadow:var(--press);padding:10px;margin:4px 0}
+button.nextfee{padding:8px 2px;border-radius:12px}
+#sheet .hero .wk{font-size:36px}
 .plist .pr .d{flex:1;color:var(--ink-2)}
 .plist .pr .a{font-weight:700}
 .addrow{display:flex;gap:8px;align-items:center}

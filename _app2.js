@@ -67,7 +67,7 @@ function classDate(s, cls) {
   const ahead = cls - curWeekNo(s); if (!hasDay(s)) return null;
   const d = parseISO(todayISO()); let k = (Number(s.dayIdx) - d.getDay() + 7) % 7; d.setDate(d.getDate() + k + Math.max(0, ahead) * 7); return localISO(d);
 }
-function nextFee(s) { const ins = instalments(s), n = ins.find(x => !x.paid); if (!n) return null; return Object.assign({ date: n.cls >= curWeekNo(s) ? classDate(s, n.cls) : null, late: n.cls < curWeekNo(s) || (n.cls === curWeekNo(s) && classesDone(s) >= n.cls) }, n); }
+function nextFee(s) { const ins = instalments(s), n = ins.find(x => !x.paid); if (!n) return null; const ov = (s.dueDates || {})[n.cls]; return Object.assign({ manual: !!ov, date: ov || (n.cls >= curWeekNo(s) ? classDate(s, n.cls) : null), late: n.cls < curWeekNo(s) || (n.cls === curWeekNo(s) && classesDone(s) >= n.cls) }, n); }
 const groupOf = s => isArthur(s) ? 'Arthur' : (Number(s.dayIdx) === 1 ? 'MukiMon' : Number(s.dayIdx) === 3 ? 'MukiWed' : 'MukiOther');
 const GROUPS = ['MukiMon', 'MukiWed', 'MukiOther', 'Arthur'];
 const sortStudents = list => list.slice().sort((a, b) => GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || slotSort(a) - slotSort(b) || (a.name || '').localeCompare(b.name || ''));
@@ -163,7 +163,21 @@ function payList(s, field, withMethod) {
   const wrap = el('div', { class: 'plist' });
   const list = (s[field] || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   if (!list.length) wrap.append(el('div', { class: 'small muted', text: t('noPaid') }));
-  for (const p of list) wrap.append(el('div', { class: 'pr' }, el('span', { class: 'd', text: (p.date ? fmtDate(p.date) : t('noRecord')) + (withMethod && p.note ? ' · ' + p.note : '') }), el('span', { class: 'a', text: money(p.amount) }), delBtn(() => saveStudent(s.id, { [field]: (s[field] || []).filter(x => x.id !== p.id) }))));
+  for (const p of list) {
+    const row = el('button', { type: 'button', class: 'pr tap', 'aria-label': t('tapEdit') }, el('span', { class: 'd', text: (p.date ? fmtDate(p.date) : t('noRecord')) + (p.note ? ' · ' + p.note : '') }), el('span', { class: 'a', text: money(p.amount) }), el('span', { class: 'ed', text: '✎' }));
+    row.addEventListener('click', () => {
+      const d = el('input', { type: 'date', 'aria-label': t('colDate') }); d.value = p.date || '';
+      const a = el('input', { type: 'number', min: '0', step: '1', 'aria-label': t('colAmount') }); a.value = p.amount;
+      const n = el('input', { type: 'text', maxlength: '120', placeholder: t('lMemo'), 'aria-label': t('lMemo') }); n.value = p.note || '';
+      const ok = el('button', { class: 'btn minibtn primary', type: 'button', text: t('save') }), no = el('button', { class: 'linkbtn', type: 'button', text: t('cancel') });
+      const del = delBtn(() => saveStudent(s.id, { [field]: (s[field] || []).filter(x => x.id !== p.id) }), t('del'));
+      ok.addEventListener('click', () => saveStudent(s.id, { [field]: (s[field] || []).map(x => x.id === p.id ? Object.assign({}, x, { date: d.value, amount: Number(a.value) || 0, note: n.value.trim() }) : x) }));
+      no.addEventListener('click', () => renderMoney());
+      row.replaceWith(el('div', { class: 'predit' }, el('div', { class: 'addrow' }, d, a), n, el('div', { class: 'rowbtns' }, ok, no, del)));
+      a.focus();
+    });
+    wrap.append(row);
+  }
   const d = el('input', { type: 'date', 'aria-label': t('colDate') }); d.value = todayISO();
   const a = el('input', { type: 'number', min: '0', step: '1', placeholder: '$', 'aria-label': t('colAmount') });
   const add = el('button', { class: 'btn minibtn', type: 'button', text: t('add') });
@@ -185,7 +199,19 @@ function renderMoney() {
         const ins = instalments(s), nf = nextFee(s);
         card.append(el('div', { class: 'fnum' }, el('div', {}, el('div', { class: 'k', text: t('paidTotalK') }), el('div', { class: 'v', text: `${money(paidSum(s))} / ${money(totalFee(s))}` }))));
         card.append(el('div', { class: 'inst' }, ...ins.map(x => el('span', { class: x.paid ? 'paid' : (nf && nf.cls === x.cls ? 'next' : ''), text: `${t('classN', x.cls)} · ${x.paid ? '✓' : money(x.amount)}` }))));
-        card.append(el('div', { class: 'nextfee' + (nf && nf.late ? ' late' : ''), text: !nf ? t('feeAllPaid') : nf.late ? t('feeLate', nf.cls, money(nf.amount)) : t('feeNext', nf.cls, nf.date ? fmtDate(nf.date) : '-', money(nf.amount)) }));
+        if (!nf) card.append(el('div', { class: 'nextfee', text: t('feeAllPaid') }));
+        else {
+          const nb = el('button', { type: 'button', class: 'nextfee tap' + (nf.late && !nf.manual ? ' late' : ''), text: (nf.late && !nf.manual ? t('feeLate', nf.cls, money(nf.amount)) : t(nf.manual ? 'feeNextSet' : 'feeNext', nf.cls, nf.date ? fmtDate(nf.date) : '-', money(nf.amount))) + '  ✎' });
+          nb.addEventListener('click', () => {
+            const d = el('input', { type: 'date', 'aria-label': t('colDate') }); d.value = nf.date || '';
+            const ok = el('button', { class: 'btn minibtn primary', type: 'button', text: t('save') }), auto = el('button', { class: 'linkbtn', type: 'button', text: t('autoDate') }), no = el('button', { class: 'linkbtn', type: 'button', text: t('cancel') });
+            ok.addEventListener('click', () => d.value && saveStudent(s.id, { dueDates: Object.assign({}, s.dueDates || {}, { [nf.cls]: d.value }) }));
+            auto.addEventListener('click', () => { const dd = Object.assign({}, s.dueDates || {}); delete dd[nf.cls]; saveStudent(s.id, { dueDates: dd }); });
+            no.addEventListener('click', () => renderMoney());
+            nb.replaceWith(el('div', { class: 'predit' }, el('div', { class: 'sublbl', text: t('dueDateFor', nf.cls) }), d, el('div', { class: 'rowbtns' }, ok, auto, no)));
+          });
+          card.append(nb);
+        }
         card.append(el('div', { class: 'sublbl', text: t('payHist') }), ...payList(s, 'payments', true));
       }
       const [ta, ok] = noteBox(s.id, 'feeNote', s.feeNote, t('feeNotePh'));
@@ -233,7 +259,8 @@ function openEdit(id) {
   const s = students.get(id); const [form, read] = studentForm(s);
   const save = el('button', { class: 'btn primary', type: 'submit', text: t('save') });
   const del = delBtn(async () => { closeSheet(); try { if (s.email) await deleteDoc(doc(db, 'portal', normEmail(s.email))); await deleteDoc(sref(id)); } catch (e) { setStatus(t('saveFail')); } }, t('delStudent'));
-  form.append(el('div', { class: 'rowbtns', style: 'justify-content:space-between' }, save, del));
+  const pv = el('button', { class: 'btn', type: 'button', text: '👁 ' + t('previewBtn') }); pv.addEventListener('click', () => previewAs(id));
+  form.append(el('div', { class: 'rowbtns', style: 'justify-content:space-between' }, save, pv, del));
   form.addEventListener('submit', async e => { e.preventDefault(); const v = read(); if (!v.name) return; const old = normEmail(s.email); if (old && old !== v.email) { try { await deleteDoc(doc(db, 'portal', old)); } catch (err) {} } if (await saveStudent(id, v)) closeSheet(); });
   openSheet(s.name, form);
 }
@@ -297,7 +324,7 @@ function renderMine(p) {
   const nc = p.nextClass; if (nc) info.append(el('div', { class: 'kv' }, el('span', { text: t('nextClass') }), el('b', { text: `${fmtDate(nc)} · ${t('classN', wk)}` })));
   grid.append(info);
   const fee = el('div', { class: 'card' }, el('h2', { text: '💰 ' + t('feeNotice'), style: 'margin-bottom:8px' }));
-  (p.fees || []).forEach(f => fee.append(el('div', { class: 'kv' }, el('span', { text: t('feeAtClass', f.cls) }), el('span', {}, el('b', { text: money(f.amount) + ' ' }), el('span', { class: 'pill ' + (f.paid ? 'good' : 'warn'), text: f.paid ? t('feePaid') : t('feeDue') })))));
+  (p.fees || []).forEach(f => fee.append(el('div', { class: 'kv' }, el('span', { text: t('feeAtClass', f.cls) + (f.date ? ' · ' + fmtDate(f.date) : '') }), el('span', {}, el('b', { text: money(f.amount) + ' ' }), el('span', { class: 'pill ' + (f.paid ? 'good' : 'warn'), text: f.paid ? t('feePaid') : t('feeDue') })))));
   grid.append(fee);
   const ns = [...myNotices.all, ...myNotices.mine].sort((a, b) => b.at - a.at);
   const nb = el('div', { class: 'card ncard' }, el('h2', { text: '📢 ' + t('noticeT') }));
@@ -306,11 +333,19 @@ function renderMine(p) {
   box.append(grid);
 }
 
+function previewAs(id) {
+  const s = students.get(id), holder = el('div'), real = $('#mine');
+  real.id = 'mine-real'; holder.id = 'mine'; document.body.append(holder);
+  const keep = myNotices; myNotices = { all: notices.filter(n => n.group === 'all'), mine: notices.filter(n => n.group === mentorKey(s)) };
+  renderMine(portalPayload(s)); myNotices = keep; holder.remove(); holder.removeAttribute('id'); real.id = 'mine';
+  openSheet(t('previewT', s.name), el('div', {}, el('p', { class: 'small muted', style: 'margin:0 0 14px', text: t('previewHelp') }), ...holder.childNodes));
+}
+
 // ---------- apprentice portal sync (owner writes a safe copy keyed by email) ----------
 function portalPayload(s) {
   const ins = instalments(s);
   return { name: s.name || '', mentor: mentorKey(s), dayIdx: hasDay(s) ? Number(s.dayIdx) : null, time: s.time || '', classesDone: classesDone(s), nextClass: classDate(s, curWeekNo(s)),
-    fees: ins.map(x => ({ cls: x.cls, amount: x.amount, paid: x.paid })) };
+    fees: ins.map(x => ({ cls: x.cls, amount: x.amount, paid: x.paid, date: x.paid ? null : ((s.dueDates || {})[x.cls] || (x.cls >= curWeekNo(s) ? classDate(s, x.cls) : null)) })) };
 }
 let syncing = false;
 async function syncPortals() {

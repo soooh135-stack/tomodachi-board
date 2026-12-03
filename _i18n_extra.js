@@ -64,3 +64,5 @@ Object.assign(I18N.en, {
   lTotal: 'Total fee ($)', accessHelp3: 'Add their email and they can sign in to see only their name, current week, fee reminders, notices and materials.', save: 'Save', delStudent: 'Delete apprentice',
   weekBig: n => `Week ${n}`, ofTotal: n => `${n} of 12 classes done`, myInfo: 'My classes', regular: 'Regular class', feeAtClass: n => `At class ${n}`, currTitle: 'Curriculum (mentors)',
 });
+Object.assign(I18N.ko, { tapEdit: '눌러서 수정', autoDate: '자동 계산으로', dueDateFor: n => `${n}회차 수강료 납부일`, feeNextSet: (c, d, a) => `다음 납부: ${c}회차 · ${d} · ${a}`, previewBtn: '학생 화면 보기', previewT: n => `${n} 님 화면`, previewHelp: '이 수강생이 로그인하면 보는 화면이에요. 여기에 자료실 탭이 같이 있어요.' });
+Object.assign(I18N.en, { tapEdit: 'Tap to edit', autoDate: 'Use auto date', dueDateFor: n => `Payment date for class ${n}`, feeNextSet: (c, d, a) => `Next: class ${c} · ${d} · ${a}`, previewBtn: 'View as apprentice', previewT: n => `${n}'s view`, previewHelp: 'This is what this apprentice sees after signing in, plus the Materials tab.' });
