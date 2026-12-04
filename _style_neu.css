@@ -263,4 +263,9 @@ body.appr .topright{flex-direction:row;justify-content:space-between;align-items
 .confid{border-radius:var(--r-sm);box-shadow:var(--press);padding:12px 14px;margin:14px 0 4px;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
 .confid b{color:var(--lav-ink);font-size:13px}
 .confid span{color:var(--ink-2)}
+.pviewer{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.pv-bar{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.pv-bar b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pv-page{display:block;max-width:100%;height:auto;border-radius:6px;box-shadow:var(--raise-sm);background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>

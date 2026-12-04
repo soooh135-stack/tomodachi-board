@@ -558,19 +558,8 @@ function renderFiles() {
   for (const f of files) {
     const title = (lang === 'en' && f.titleEn) || f.title || f.name;
     const row = el('div', { class: 'filerow' }, el('span', { class: 'ic', text: /pdf/.test(f.type || '') ? '📕' : '🖼️' }), el('div', { class: 'fn' }, el('b', { text: title }), el('small', { text: `${f.name} · ${(f.size / 1048576).toFixed(1)}MB` })));
-    const btn = el('a', { class: 'btn primary minibtn', href: fileUrls[f.id] || '#', target: '_blank', rel: 'noopener', text: fileUrls[f.id] ? t('fileReady') : t('fileOpen') });
-    if (!fileUrls[f.id]) btn.addEventListener('click', async e => {
-      e.preventDefault(); btn.textContent = t('fileLoading');
-      let w = null; try { w = window.open('', '_blank'); if (w) w.document.write('<p style="font-family:sans-serif;padding:20px">Loading…</p>'); } catch (err) { w = null; }
-      try {
-        const q = await getDocs(collection(db, 'files', f.id, 'c')); const parts = q.docs.map(d => d.data()).sort((a, b) => a.i - b.i).map(x => x.d).join('');
-        const bin = atob(parts), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-        fileUrls[f.id] = URL.createObjectURL(new Blob([arr], { type: f.type || 'application/pdf' }));
-        btn.href = fileUrls[f.id]; btn.textContent = t('fileReady');
-        const dl = el('a', { class: 'linkbtn', href: fileUrls[f.id], download: f.name || 'file.pdf', text: t('fileDl') }); btn.after(dl);
-        if (w && !w.closed) w.location.href = fileUrls[f.id]; else location.href = fileUrls[f.id];
-      } catch (err) { btn.textContent = t('fileFail'); if (w) w.close(); }
-    });
+    const btn = el('button', { class: 'btn primary minibtn', type: 'button', text: t('fileOpen') });
+    btn.addEventListener('click', e => { e.preventDefault(); openViewer(f); });
     row.append(btn);
     if (owner) row.append(delBtn(async () => { try { const q = await getDocs(collection(db, 'files', f.id, 'c')); for (const d of q.docs) await deleteDoc(d.ref); await deleteDoc(doc(db, 'files', f.id)); } catch (err) { setStatus(t('saveFail')); } }));
     box.append(row);
@@ -589,3 +578,38 @@ $('#up-form').addEventListener('submit', async e => {
   } catch (err) { msg.textContent = t('saveFail') + ' ' + (err.code || ''); }
   btn.disabled = false;
 });
+
+// In-page PDF viewer (pdf.js). Works on iPhone, where opening blob tabs is blocked.
+let pdfjsP = null;
+const getPdfjs = () => pdfjsP || (pdfjsP = import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs'; return m; }));
+async function fileBytes(f) {
+  if (fileUrls[f.id]) return fileUrls[f.id];
+  const q = await getDocs(collection(db, 'files', f.id, 'c')); const b64 = q.docs.map(d => d.data()).sort((a, b) => a.i - b.i).map(x => x.d).join('');
+  const bin = atob(b64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return (fileUrls[f.id] = arr);
+}
+async function openViewer(f) {
+  const title = (lang === 'en' && f.titleEn) || f.title || f.name;
+  const pages = el('div', { class: 'pv-pages' }, el('p', { class: 'muted small', style: 'text-align:center;padding:30px 0', text: t('fileLoading') }));
+  const close = el('button', { class: 'iconbtn', type: 'button', text: '×', 'aria-label': t('cancel') });
+  const bar = el('div', { class: 'pv-bar' }, el('b', { text: title }), close);
+  const ov = el('div', { class: 'pviewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, bar, pages);
+  const done = () => { ov.remove(); document.body.style.overflow = ''; };
+  close.addEventListener('click', done); document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { done(); document.removeEventListener('keydown', esc); } });
+  document.body.append(ov); document.body.style.overflow = 'hidden';
+  try {
+    const data = await fileBytes(f);
+    if (!/pdf/.test(f.type || 'application/pdf')) { pages.textContent = ''; pages.append(el('img', { src: URL.createObjectURL(new Blob([data], { type: f.type })), alt: title, style: 'width:100%' })); return; }
+    const pdfjs = await getPdfjs(); const pdf = await pdfjs.getDocument({ data: data.slice() }).promise;
+    pages.textContent = '';
+    if (owner) { const dl = el('a', { class: 'linkbtn', href: URL.createObjectURL(new Blob([data], { type: 'application/pdf' })), download: f.name || 'file.pdf', text: t('fileDl') }); bar.insertBefore(dl, close); }
+    const width = Math.min(pages.clientWidth || window.innerWidth, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
+    for (let n = 1; n <= pdf.numPages; n++) {
+      if (!ov.isConnected) return;
+      const page = await pdf.getPage(n), v1 = page.getViewport({ scale: 1 }), scale = width / v1.width, vp = page.getViewport({ scale: scale * dpr });
+      const c = el('canvas', { class: 'pv-page', width: String(Math.floor(vp.width)), height: String(Math.floor(vp.height)) }); c.style.width = width + 'px';
+      c.addEventListener('contextmenu', e => e.preventDefault());
+      pages.append(c); await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch (err) { pages.textContent = ''; pages.append(el('p', { class: 'small', style: 'color:var(--bad);padding:20px', text: t('fileFail') + ' ' + (err.code || err.message || '') })); }
+}
