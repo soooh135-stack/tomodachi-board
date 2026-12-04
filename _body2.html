@@ -32,7 +32,7 @@
   </section>
 
   <nav class="tabs" role="tablist" id="tabs" hidden>
-    <button role="tab" data-tab="mine" aria-selected="false" hidden data-t="tabHome">홈</button>
+    <button role="tab" data-tab="mine" aria-selected="false" hidden data-t="tabJourney">여정</button>
     <button role="tab" data-tab="students" aria-selected="true" class="owner-only" data-t="tabStudents">수강생</button>
     <button role="tab" data-tab="money" aria-selected="false" class="owner-only" data-t="tabMoney">수강료</button>
     <button role="tab" data-tab="curriculum" aria-selected="false" class="owner-only" data-t="tabCurr">커리큘럼</button>
@@ -52,8 +52,9 @@
       <button class="btn minibtn" type="button" id="show-add" data-t="addStudent">+ 수강생</button>
     </div>
     <div class="card ncard" style="margin-top:22px">
-      <div class="nhead"><h2>📢 <span data-t="noticeT">공지</span></h2><button class="btn minibtn" type="button" id="n-toggle" data-t="noticeNew">새 공지</button></div>
+      <div class="nhead"><h2>📢 <span data-t="noticeT2">공지 · 숙제</span></h2><button class="btn minibtn" type="button" id="n-toggle" data-t="noticeNew">새로 보내기</button></div>
       <form id="n-form" class="stackf" style="margin-top:14px" hidden>
+        <div class="seg" id="n-type" role="group"><button type="button" data-k="notice" aria-pressed="true" data-t="kNotice">📢 공지</button><button type="button" data-k="hw" aria-pressed="false" data-t="kHw">📝 숙제</button></div>
         <div class="seg" id="n-group" role="group">
           <button type="button" data-g="Muki" aria-pressed="true" data-t="toMuki">Muki 수강생 전체</button>
           <button type="button" data-g="Arthur" aria-pressed="false" data-t="toArthur">Arthur 수강생 전체</button>

@@ -151,11 +151,29 @@ function renderStudents() {
       grid.append(el('div', { class: 'scard' },
         el('div', { class: 'shead' }, el('div', { class: 'nm' }, el('b', { text: s.name }), el('small', { text: `${slotText(s)}${s.email ? ' · ' + t('linkedShort') : ''}` })), el('span', { class: 'wkbadge', text: done >= TOTAL_CLASSES ? t('allDone') : t('weekOf', curWeekNo(s)) }), edit),
         dotsRow(s, true),
+        hwButton(s),
         el('div', { class: 'dotlbl' }, el('span', { text: t('doneOf', done) }), el('span', { text: t('feeDots') })),
         ta, ok));
     }
     box.append(grid);
   }
+}
+
+const hwId = txt => 'h' + Array.from(txt).reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+const linesToItems = txt => txt.split('\n').map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 12).map(text => ({ id: hwId(text), text }));
+function hwButton(s) {
+  const items = (s.homework && s.homework.items) || [], dn = hwDoneAll.get(normEmail(s.email)) || {}, k = items.filter(i => dn[i.id]).length;
+  const b = el('button', { type: 'button', class: 'hwbtn' }, el('span', { text: '📝 ' + t('hwT') }), el('span', { class: 'muted', text: items.length ? `${t('hwCount', items.length)}${s.email ? ' · ✓ ' + k : ''}` : t('hwAdd') }));
+  b.addEventListener('click', () => {
+    const ta = el('textarea', { rows: '6', placeholder: t('hwPh') }); ta.value = items.map(i => i.text).join('\n');
+    const wk = el('input', { type: 'number', min: '1', max: '12' }); wk.value = (s.homework && s.homework.week) || curWeekNo(s);
+    const save = el('button', { class: 'btn primary', type: 'button', text: t('save') }), clear = el('button', { class: 'linkbtn', type: 'button', text: t('hwClear') });
+    save.addEventListener('click', async () => { if (await saveStudent(s.id, { homework: { week: Number(wk.value) || curWeekNo(s), items: linesToItems(ta.value), at: Date.now() } })) closeSheet(); });
+    clear.addEventListener('click', async () => { if (await saveStudent(s.id, { homework: { items: [], at: Date.now() } })) closeSheet(); });
+    const st = items.length && s.email ? el('div', { class: 'small muted', text: items.map(i => (dn[i.id] ? '✓ ' : '○ ') + i.text).join('\n'), style: 'white-space:pre-wrap' }) : null;
+    openSheet(`📝 ${s.name}`, el('div', { class: 'stackf' }, field(t('hwWeek'), wk), field(t('hwLines'), ta), st, el('div', { class: 'rowbtns', style: 'justify-content:space-between' }, save, clear)));
+  });
+  return b;
 }
 
 // ---------- fees tab ----------
@@ -224,8 +242,15 @@ function renderMoney() {
 // ---------- notices ----------
 document.querySelectorAll('#n-group button').forEach(b => b.addEventListener('click', () => { noticeGroup = b.dataset.g; document.querySelectorAll('#n-group button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
 $('#n-toggle').addEventListener('click', () => { $('#n-form').hidden = !$('#n-form').hidden; if (!$('#n-form').hidden) $('#n-text').focus(); });
+let composeType = 'notice';
+document.querySelectorAll('#n-type button').forEach(b => b.addEventListener('click', () => { composeType = b.dataset.k; document.querySelectorAll('#n-type button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#n-text').placeholder = composeType === 'hw' ? t('hwPh') : ''; $('#n-mail').hidden = composeType === 'hw'; }));
 $('#n-form').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('#n-text').value.trim(); if (!text) return;
+  if (composeType === 'hw') {
+    const items = linesToItems(text), targets = [...students.values()].filter(s => noticeGroup === 'all' || mentorKey(s) === noticeGroup);
+    try { for (const s of targets) await updateDoc(sref(s.id), { homework: { week: curWeekNo(s), items, at: Date.now() } }); $('#n-text').value = ''; $('#n-form').hidden = true; setStatus(t('hwSent', targets.length)); setTimeout(() => setStatus(''), 1800); } catch (err) { setStatus(t('saveFail')); }
+    return;
+  }
   try { await addDoc(collection(db, 'notices', noticeGroup, 'items'), { text, at: Date.now(), group: noticeGroup }); $('#n-text').value = ''; $('#n-form').hidden = true; setStatus(t('noticeSent')); setTimeout(() => setStatus(''), 1800); } catch (err) { setStatus(t('saveFail')); }
 });
 $('#n-mail').addEventListener('click', () => {
@@ -297,12 +322,14 @@ function ownerInit() {
   let tab = 'students'; try { const x = localStorage.getItem('tmb-tab4'); if (x && x !== 'mine') tab = x; } catch (e) {}
   showTab(tab);
   unsubs.push(onSnapshot(collection(db, 'portal'), snap => { portals = new Map(snap.docs.map(d => [d.id, d.data()])); syncPortals(); }, () => {}));
+  unsubs.push(onSnapshot(collection(db, 'hwdone'), q => { hwDoneAll = new Map(q.docs.map(d => [d.id, d.data().done || {}])); renderStudents(); }, () => {}));
   const parts = {};
   ['Muki', 'Arthur', 'all'].forEach(g => unsubs.push(onSnapshot(query(collection(db, 'notices', g, 'items'), orderBy('at', 'desc'), limit(20)), q => { parts[g] = q.docs.map(d => Object.assign({ id: d.id }, d.data(), { group: g })); notices = [].concat(...Object.values(parts)); renderNotices(); }, () => {})));
 }
 function studentInit() {
-  showTab('mine'); setStatus(t('loading'));
+  showTab('mine'); setStatus(t('loading')); document.body.classList.add('appr');
   const email = normEmail(me.email); let noticeSubs = [];
+  unsubs.push(onSnapshot(doc(db, 'hwdone', email), d => { hwDone = (d.exists() && d.data().done) || {}; if (lastPortal) renderMine(lastPortal); }, () => {}));
   unsubs.push(onSnapshot(doc(db, 'portal', email), d => {
     setStatus(''); lastPortal = d.exists() ? d.data() : null; renderMine(lastPortal);
     if (lastPortal && !noticeSubs.length) {
@@ -313,38 +340,86 @@ function studentInit() {
 }
 
 // ---------- apprentice home ----------
-function renderMine(p) {
-  const box = $('#mine'); box.textContent = '';
-  if (!p) { box.append(el('div', { class: 'card' }, el('h2', { text: t('notLinked') }), el('p', { text: t('notLinkedBody', me ? me.email : '') }))); return; }
-  const done = Math.min(TOTAL_CLASSES, Number(p.classesDone) || 0), wk = Math.min(TOTAL_CLASSES, done + 1);
-  const dots = el('div', { class: 'dots' }); for (let i = 1; i <= TOTAL_CLASSES; i++) dots.append(el('span', { class: 'dot' + (i <= done ? ' on' : '') + (FEE_AT.includes(i) ? ' fee' : ''), text: String(i) }));
-  box.append(el('div', { class: 'card hero' }, el('div', { class: 'hello', text: t('hello', p.name) }), el('div', { class: 'wk', text: done >= TOTAL_CLASSES ? t('allDone') : t('weekBig', wk) }), el('div', { class: 'of', text: t('ofTotal', done) }), dots));
-  const grid = el('div', { class: 'mgrid' });
-  const info = el('div', { class: 'card' }, el('h2', { text: t('myInfo'), style: 'margin-bottom:8px' }), el('div', { class: 'kv' }, el('span', { text: t('regular') }), el('b', { text: slotText(p) })));
-  const nc = p.nextClass; if (nc) info.append(el('div', { class: 'kv' }, el('span', { text: t('nextClass') }), el('b', { text: `${fmtDate(nc)} · ${t('classN', wk)}` })));
-  grid.append(info);
-  const fee = el('div', { class: 'card' }, el('h2', { text: '💰 ' + t('feeNotice'), style: 'margin-bottom:8px' }));
-  (p.fees || []).forEach(f => fee.append(el('div', { class: 'kv' }, el('span', { text: t('feeAtClass', f.cls) + (f.date ? ' · ' + fmtDate(f.date) : '') }), el('span', {}, el('b', { text: money(f.amount) + ' ' }), el('span', { class: 'pill ' + (f.paid ? 'good' : 'warn'), text: f.paid ? t('feePaid') : t('feeDue') })))));
-  grid.append(fee);
-  const ns = [...myNotices.all, ...myNotices.mine].sort((a, b) => b.at - a.at);
-  const nb = el('div', { class: 'card ncard' }, el('h2', { text: '📢 ' + t('noticeT') }));
-  const nl = el('div', { class: 'nlist' }); if (!ns.length) nl.append(el('div', { class: 'small muted', text: t('noNotices') })); ns.slice(0, 8).forEach(n => nl.append(noticeItem(n, false))); nb.append(nl);
-  grid.append(nb);
-  box.append(grid);
+const MILESTONES = { 1: ['이론', 'Theory'], 2: ['라이닝 · 쉐이딩', 'Lining · Shading'], 3: ['패킹', 'Packing'], 4: ['스텐실', 'Stencils'], 5: ['플래시', 'Flash'], 7: ['준비', 'Prep'], 8: ['셀프 타투 ✦', 'Self-tattoo ✦'], 9: ['손님 응대', 'Clients'], 12: ['수료 🎓', 'Graduation 🎓'] };
+const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function journeyMap(done) {
+  const cur = Math.min(TOTAL_CLASSES, done + 1), W = 310, rowH = 78, pd = 34, cols = [pd, W / 2, W - pd], pts = [];
+  for (let i = 0; i < 12; i++) { const r = Math.floor(i / 3), c = i % 3; pts.push([r % 2 === 0 ? cols[c] : cols[2 - c], 30 + r * rowH]); }
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < 12; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; if (y0 === y1) d += ` L${x1} ${y1}`; else { const sd = x0 > W / 2 ? 1 : -1; d += ` C${x0 + sd * 46} ${y0} ${x1 + sd * 46} ${y1} ${x1} ${y1}`; } }
+  const tgt = done >= TOTAL_CLASSES ? pts[11] : pts[cur - 1];
+  let o = `<svg viewBox="0 0 ${W} ${30 + 3 * rowH + 40}" role="img" aria-label="${esc(t('ofTotal', done))}"><defs><filter id="jsh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="3" dy="3" stdDeviation="3" flood-color="#bfc2ca"/><feDropShadow dx="-3" dy="-3" stdDeviation="3" flood-color="#ffffff"/></filter><linearGradient id="jlv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3bde6"/><stop offset="1" stop-color="#9f98cd"/></linearGradient></defs>`;
+  o += `<path d="${d}" fill="none" stroke="#d2d4da" stroke-width="10" stroke-linecap="round"/><path class="jprog" d="${d}" fill="none" stroke="url(#jlv)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 9999" data-tx="${tgt[0]}" data-ty="${tgt[1]}"/>`;
+  pts.forEach(([x, y], i) => {
+    const n = i + 1, isDone = n <= done, isCur = n === cur && done < TOTAL_CLASSES;
+    if (isCur) o += `<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#a7a1cc" stroke-opacity=".35" stroke-width="6"/>`;
+    o += `<circle cx="${x}" cy="${y}" r="${isCur ? 15 : 12}" fill="${isDone || isCur ? 'url(#jlv)' : '#e3e4e8'}"${isDone || isCur ? '' : ' filter="url(#jsh)"'}/>`;
+    o += `<text class="jnum" x="${x}" y="${y}" fill="${isDone || isCur ? '#fff' : '#8f929b'}">${isDone ? '✓' : n}</text>`;
+    if (FEE_AT.includes(n)) o += `<circle cx="${x + 10}" cy="${y - 10}" r="4" fill="#b48a45"/>`;
+    const m = MILESTONES[n];
+    if (m) { const anc = x < 60 ? 'start' : x > W - 60 ? 'end' : 'middle', lx = anc === 'start' ? x - 14 : anc === 'end' ? x + 14 : x; o += `<text class="jlbl${isCur ? ' cur' : ''}" x="${lx}" y="${y + (isCur ? 32 : 28)}" text-anchor="${anc}">${isCur ? '● ' : ''}${esc(m[lang === 'ko' ? 0 : 1])}</text>`; }
+  });
+  return o + '</svg>';
 }
-
+function fitProgress(root) {
+  root.querySelectorAll('.jprog').forEach(p => {
+    if (!p.getTotalLength) return; const tx = +p.dataset.tx, ty = +p.dataset.ty, full = p.getTotalLength(); let best = 0, bd = 1e9;
+    for (let L = 0; L <= full; L += 2) { const q = p.getPointAtLength(L), dd = (q.x - tx) ** 2 + (q.y - ty) ** 2; if (dd < bd) { bd = dd; best = L; } }
+    p.setAttribute('stroke-dasharray', `${best} 9999`);
+  });
+}
+function gauge(pct, wk) {
+  const N = 40, R = 52, C = 59; let o = '<svg viewBox="0 0 118 118" aria-hidden="true">';
+  for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + i / N * 2 * Math.PI, on = i < Math.round(pct / 100 * N); o += `<circle cx="${(C + R * Math.cos(a)).toFixed(1)}" cy="${(C + R * Math.sin(a)).toFixed(1)}" r="${on ? 3.1 : 2.4}" fill="${on ? '#2a2b30' : '#cfd1d7'}"/>`; }
+  return o + `</svg><div class="c"><span>${lang === 'ko' ? wk + '주차' : 'WEEK ' + wk}</span><b>${pct}%</b></div>`;
+}
+let hwDone = {}, hwDoneAll = new Map();
+function renderMine(p, target, preview) {
+  const box = target || $('#mine'); box.textContent = '';
+  if (!p) { box.append(el('div', { class: 'card' }, el('h2', { text: t('notLinked') }), el('p', { text: t('notLinkedBody', me ? me.email : '') }))); return; }
+  const done = Math.min(TOTAL_CLASSES, Number(p.classesDone) || 0), wk = Math.min(TOTAL_CLASSES, done + 1), pct = Math.round(done / TOTAL_CLASSES * 100);
+  // notice (left half) + progress gauge (right half)
+  const ns = [...myNotices.all, ...myNotices.mine].sort((a, b) => b.at - a.at), n0 = ns[0];
+  const ncard = el('div', { class: 'card halfcard ncard2' }, el('div', { class: 'k' }, el('span', { class: 'dotnew' + (n0 ? '' : ' off') }), document.createTextNode(n0 ? `${t('noticeK')} · ${fmtDate(localISO(new Date(n0.at)))}` : t('noticeK'))), el('div', { class: 'ntext', text: n0 ? n0.text : t('noNotices') }));
+  if (ns.length) { const more = el('button', { class: 'linkbtn', type: 'button', text: t('allNotices') }); more.addEventListener('click', () => openSheet('📢 ' + t('noticeT'), el('div', { class: 'nlist' }, ...ns.map(n => noticeItem(n, false))))); ncard.append(more); }
+  const gcard = el('div', { class: 'card halfcard gcard' }, el('div', { class: 'gauge', html: gauge(pct, wk) }), el('div', { class: 'gl', html: t('youThere', pct) }));
+  box.append(el('div', { class: 'duo' }, ncard, gcard));
+  // journey map
+  const first = String(p.name || '').split(' ')[0];
+  box.append(el('div', { class: 'card jcard' }, el('div', { class: 'jtitle', html: t('journeyT', esc(first)) }), el('div', { class: 'disc', text: t('journeyDisc') }),
+    el('div', { class: 'wkrow' }, el('div', { class: 'big', html: `${pad(wk)}<small>/ ${TOTAL_CLASSES}</small>` }), p.nextClass && done < TOTAL_CLASSES ? el('span', { class: 'chip', text: `${t('nextShort')} · ${fmtDate(p.nextClass)}${p.time ? ' ' + ampm(p.time) : ''}` }) : null),
+    el('div', { class: 'jmap', html: journeyMap(done) })));
+  // homework
+  const hw = p.homework || { items: [] }, items = hw.items || [];
+  const hc = el('div', { class: 'card hwcard' }, el('div', { class: 'hwh' }, el('h3', { text: t('hwT') }), hw.week && items.length ? el('span', { class: 'due', text: t('hwFor', hw.week) }) : null));
+  if (!items.length) hc.append(el('p', { class: 'small muted', style: 'margin:8px 0 0', text: t('hwNone') }));
+  for (const it of items) {
+    const on = !!hwDone[it.id], b = el('button', { type: 'button', class: 'task' + (on ? ' done' : ''), 'aria-pressed': String(on) }, el('span', { class: 'box', text: on ? '✓' : '' }), el('span', { class: 'tx', text: it.text }));
+    if (!preview) b.addEventListener('click', async () => { hwDone = Object.assign({}, hwDone, { [it.id]: !on }); renderMine(p); try { await setDoc(doc(db, 'hwdone', normEmail(me.email)), { done: hwDone, at: Date.now() }); } catch (e) {} });
+    hc.append(b);
+  }
+  box.append(hc);
+  // next fee + regular class
+  const nf = (p.fees || []).find(f => !f.paid);
+  box.append(el('div', { class: 'duo' },
+    el('div', { class: 'card halfcard' }, el('div', { class: 'k', text: '💰 ' + t('nextFee') }), el('div', { class: 'v', text: nf ? money(nf.amount) : '✓' }), el('small', { class: 'vs', text: nf ? `${t('classN', nf.cls)}${nf.date ? ' · ' + fmtDate(nf.date) : ''}` : t('feeAllPaid') })),
+    el('div', { class: 'card halfcard' }, el('div', { class: 'k', text: t('regular') }), el('div', { class: 'v', text: hasDay(p) ? dayName(p.dayIdx) : '-' }), el('small', { class: 'vs', text: p.time ? ampm(p.time) : '' }))));
+  requestAnimationFrame(() => fitProgress(box));
+}
 function previewAs(id) {
-  const s = students.get(id), holder = el('div'), real = $('#mine');
-  real.id = 'mine-real'; holder.id = 'mine'; document.body.append(holder);
-  const keep = myNotices; myNotices = { all: notices.filter(n => n.group === 'all'), mine: notices.filter(n => n.group === mentorKey(s)) };
-  renderMine(portalPayload(s)); myNotices = keep; holder.remove(); holder.removeAttribute('id'); real.id = 'mine';
-  openSheet(t('previewT', s.name), el('div', {}, el('p', { class: 'small muted', style: 'margin:0 0 14px', text: t('previewHelp') }), ...holder.childNodes));
+  const s = students.get(id), wrap = el('div', { class: 'apprview' }), inner = el('div');
+  const keepN = myNotices, keepH = hwDone;
+  myNotices = { all: notices.filter(n => n.group === 'all'), mine: notices.filter(n => n.group === mentorKey(s)) }; hwDone = hwDoneAll.get(normEmail(s.email)) || {};
+  renderMine(portalPayload(s), inner, true); myNotices = keepN; hwDone = keepH;
+  wrap.append(el('p', { class: 'small muted', style: 'margin:0 0 14px', text: t('previewHelp') }), inner);
+  openSheet(t('previewT', s.name), wrap); requestAnimationFrame(() => fitProgress(wrap));
 }
 
 // ---------- apprentice portal sync (owner writes a safe copy keyed by email) ----------
 function portalPayload(s) {
   const ins = instalments(s);
   return { name: s.name || '', mentor: mentorKey(s), dayIdx: hasDay(s) ? Number(s.dayIdx) : null, time: s.time || '', classesDone: classesDone(s), nextClass: classDate(s, curWeekNo(s)),
+    homework: s.homework || { items: [] },
     fees: ins.map(x => ({ cls: x.cls, amount: x.amount, paid: x.paid, date: x.paid ? null : ((s.dueDates || {})[x.cls] || (x.cls >= curWeekNo(s) ? classDate(s, x.cls) : null)) })) };
 }
 let syncing = false;
