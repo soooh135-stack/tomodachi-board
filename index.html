@@ -271,6 +271,9 @@ body.appr .topright{flex-direction:row;justify-content:space-between;align-items
 .apprview .duo{margin-top:0}
 #mine>.duo:last-child .halfcard,.apprview .duo:last-child .halfcard{min-height:0}
 @media (max-width:360px){.duo{grid-template-columns:1fr}}
+.confid{border-radius:var(--r-sm);box-shadow:var(--press);padding:12px 14px;margin:14px 0 4px;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
+.confid b{color:var(--lav-ink);font-size:13px}
+.confid span{color:var(--ink-2)}
 </style>
 
 </head>
@@ -338,6 +341,7 @@ body.appr .topright{flex-direction:row;justify-content:space-between;align-items
           <button type="button" data-g="all" aria-pressed="false" data-t="toAll">모두</button>
         </div>
         <textarea id="n-text" maxlength="2000" required></textarea>
+        <textarea id="n-text-en" maxlength="2000" hidden></textarea>
         <div class="rowbtns"><button class="btn primary" type="submit" data-t="noticeSend">보내기</button><button class="linkbtn" type="button" id="n-mail" data-t="noticeMail">메일 앱으로도 보내기</button></div>
         <p class="small muted" style="margin:0" data-t="noticeHelp"></p>
       </form>
@@ -374,6 +378,7 @@ body.appr .topright{flex-direction:row;justify-content:space-between;align-items
     <div id="mat-home">
       <h2 data-t="matTitle">자료실</h2>
       <p class="muted small" style="margin-top:0" data-t="matLead"></p>
+      <div class="confid"><b data-t="confT"></b><span data-t="confB"></span></div>
       <div class="matsec"><h3 data-t="mBase"></h3><div id="files-list"></div>
         <form id="up-form" class="inline owner-only" hidden>
           <label class="f"><span data-t="upTitle"></span><input type="file" id="up-file" accept="application/pdf,image/*" required></label>
@@ -1452,6 +1457,8 @@ Object.assign(I18N.ko, { tabJourney: '나의 여정', noticeK: '공지', allNoti
   noticeT2: '공지 · 숙제', noticeNew: '새로 보내기', kNotice: '📢 공지', kHw: '📝 숙제', hwPh: '한 줄에 하나씩 적어요\n예) 진행하던 플래시 끝내기\n라이닝 연습 1시간', hwSent: n => `${n}명에게 숙제를 올렸어요.`, hwCount: n => `${n}개`, hwAdd: '숙제 올리기', hwClear: '숙제 비우기', hwWeek: '몇 주차 수업 전까지', hwLines: '숙제 (한 줄에 하나)' });
 Object.assign(I18N.en, { tabJourney: 'Journey', noticeK: 'NOTICE', allNotices: 'All notices ›', youThere: p => `You are <b>${p}%</b> there`, journeyT: n => `<b>${n}'s</b><br>tattoo journey ✦`, journeyDisc: "* Your schedule may shift a little at your mentor's discretion, depending on your learning pace and the style you want.", nextShort: 'Next', hwT: "This week's homework", hwFor: n => `before week ${n}`, hwNone: 'No homework yet.', nextFee: 'Next fee',
   noticeT2: 'Notices · Homework', noticeNew: 'New', kNotice: '📢 Notice', kHw: '📝 Homework', hwPh: 'One per line\ne.g. Finish the flash in progress\nLining practice, 1 hour', hwSent: n => `Homework posted to ${n} apprentices.`, hwCount: n => `${n} items`, hwAdd: 'Add homework', hwClear: 'Clear homework', hwWeek: 'Due before week', hwLines: 'Homework (one per line)' });
+Object.assign(I18N.ko, { fileDl: '다운로드', hwPhEn: 'English (같은 순서로, 한 줄에 하나)', hwLinesEn: '영어 (학생이 English로 볼 때)', hwFromCurr: '↓ 커리큘럼 숙제 불러오기', confT: '🔒 TOMODACHI 스튜디오 전용 자료', confB: '이 자료실의 모든 자료는 TOMODACHI 스튜디오가 수강생만을 위해 직접 만든 자료예요. 캡처, 복사, 공유 등 외부 유출을 절대 금지해요.' });
+Object.assign(I18N.en, { fileDl: 'Download', hwPhEn: 'English, same order, one per line', hwLinesEn: 'English (shown when the apprentice uses English)', hwFromCurr: '↓ Load homework from the curriculum', confT: '🔒 For TOMODACHI apprentices only', confB: 'Everything here was created by TOMODACHI Studio exclusively for our apprentices. Do not screenshot, copy, share or distribute any of it.' });
 
 const SCRIPTS = [
   ['첫 답장 · 정보 요청', `Hi! Thanks so much for reaching out 😊 To give you a quote, could you send me:
@@ -1661,18 +1668,23 @@ function renderStudents() {
 }
 
 const hwId = txt => 'h' + Array.from(txt).reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
-const linesToItems = txt => txt.split('\n').map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 12).map(text => ({ id: hwId(text), text }));
+const cleanLines = txt => String(txt || '').split('\n').map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 12);
+const linesToItems = (ko, en) => { const a = cleanLines(ko), b = cleanLines(en), n = Math.max(a.length, b.length), out = []; for (let i = 0; i < n; i++) { const text = a[i] || b[i]; out.push({ id: hwId(text), text, textEn: b[i] || '' }); } return out; };
+const hwText = it => lang === 'en' ? (it.textEn || it.text) : (it.text || it.textEn);
+function currHomework(week) { const w = WEEKS.find(x => x.n === Math.min(week, 9)); if (!w) return [[], []]; const items = w.groups.filter(g => /숙제|homework/i.test(g[0].ko + g[0].en)).flatMap(g => g[1]); return [items.map(i => i[1]), items.map(i => i[2])]; }
 function hwButton(s) {
   const items = (s.homework && s.homework.items) || [], dn = hwDoneAll.get(normEmail(s.email)) || {}, k = items.filter(i => dn[i.id]).length;
   const b = el('button', { type: 'button', class: 'hwbtn' }, el('span', { text: '📝 ' + t('hwT') }), el('span', { class: 'muted', text: items.length ? `${t('hwCount', items.length)}${s.email ? ' · ✓ ' + k : ''}` : t('hwAdd') }));
   b.addEventListener('click', () => {
-    const ta = el('textarea', { rows: '6', placeholder: t('hwPh') }); ta.value = items.map(i => i.text).join('\n');
+    const ta = el('textarea', { rows: '5', placeholder: t('hwPh') }); ta.value = items.map(i => i.text).join('\n');
+    const taEn = el('textarea', { rows: '5', placeholder: t('hwPhEn') }); taEn.value = items.map(i => i.textEn || '').join('\n');
+    const fromCurr = el('button', { class: 'linkbtn', type: 'button', text: t('hwFromCurr') }); fromCurr.addEventListener('click', () => { const [k, e] = currHomework(Number(wk.value) || curWeekNo(s)); if (k.length) { ta.value = k.join('\n'); taEn.value = e.join('\n'); } });
     const wk = el('input', { type: 'number', min: '1', max: '12' }); wk.value = (s.homework && s.homework.week) || curWeekNo(s);
     const save = el('button', { class: 'btn primary', type: 'button', text: t('save') }), clear = el('button', { class: 'linkbtn', type: 'button', text: t('hwClear') });
-    save.addEventListener('click', async () => { if (await saveStudent(s.id, { homework: { week: Number(wk.value) || curWeekNo(s), items: linesToItems(ta.value), at: Date.now() } })) closeSheet(); });
+    save.addEventListener('click', async () => { if (await saveStudent(s.id, { homework: { week: Number(wk.value) || curWeekNo(s), items: linesToItems(ta.value, taEn.value), at: Date.now() } })) closeSheet(); });
     clear.addEventListener('click', async () => { if (await saveStudent(s.id, { homework: { items: [], at: Date.now() } })) closeSheet(); });
     const st = items.length && s.email ? el('div', { class: 'small muted', text: items.map(i => (dn[i.id] ? '✓ ' : '○ ') + i.text).join('\n'), style: 'white-space:pre-wrap' }) : null;
-    openSheet(`📝 ${s.name}`, el('div', { class: 'stackf' }, field(t('hwWeek'), wk), field(t('hwLines'), ta), st, el('div', { class: 'rowbtns', style: 'justify-content:space-between' }, save, clear)));
+    openSheet(`📝 ${s.name}`, el('div', { class: 'stackf' }, field(t('hwWeek'), wk), fromCurr, field(t('hwLines'), ta), field(t('hwLinesEn'), taEn), st, el('div', { class: 'rowbtns', style: 'justify-content:space-between' }, save, clear)));
   });
   return b;
 }
@@ -1744,12 +1756,12 @@ function renderMoney() {
 document.querySelectorAll('#n-group button').forEach(b => b.addEventListener('click', () => { noticeGroup = b.dataset.g; document.querySelectorAll('#n-group button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
 $('#n-toggle').addEventListener('click', () => { $('#n-form').hidden = !$('#n-form').hidden; if (!$('#n-form').hidden) $('#n-text').focus(); });
 let composeType = 'notice';
-document.querySelectorAll('#n-type button').forEach(b => b.addEventListener('click', () => { composeType = b.dataset.k; document.querySelectorAll('#n-type button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#n-text').placeholder = composeType === 'hw' ? t('hwPh') : ''; $('#n-mail').hidden = composeType === 'hw'; }));
+document.querySelectorAll('#n-type button').forEach(b => b.addEventListener('click', () => { composeType = b.dataset.k; document.querySelectorAll('#n-type button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#n-text').placeholder = composeType === 'hw' ? t('hwPh') : ''; $('#n-mail').hidden = composeType === 'hw'; $('#n-text-en').hidden = composeType !== 'hw'; }));
 $('#n-form').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('#n-text').value.trim(); if (!text) return;
   if (composeType === 'hw') {
-    const items = linesToItems(text), targets = [...students.values()].filter(s => noticeGroup === 'all' || mentorKey(s) === noticeGroup);
-    try { for (const s of targets) await updateDoc(sref(s.id), { homework: { week: curWeekNo(s), items, at: Date.now() } }); $('#n-text').value = ''; $('#n-form').hidden = true; setStatus(t('hwSent', targets.length)); setTimeout(() => setStatus(''), 1800); } catch (err) { setStatus(t('saveFail')); }
+    const items = linesToItems(text, $('#n-text-en').value), targets = [...students.values()].filter(s => noticeGroup === 'all' || mentorKey(s) === noticeGroup);
+    try { for (const s of targets) await updateDoc(sref(s.id), { homework: { week: curWeekNo(s), items, at: Date.now() } }); $('#n-text').value = ''; $('#n-text-en').value = ''; $('#n-form').hidden = true; setStatus(t('hwSent', targets.length)); setTimeout(() => setStatus(''), 1800); } catch (err) { setStatus(t('saveFail')); }
     return;
   }
   try { await addDoc(collection(db, 'notices', noticeGroup, 'items'), { text, at: Date.now(), group: noticeGroup }); $('#n-text').value = ''; $('#n-form').hidden = true; setStatus(t('noticeSent')); setTimeout(() => setStatus(''), 1800); } catch (err) { setStatus(t('saveFail')); }
@@ -1895,7 +1907,7 @@ function renderMine(p, target, preview) {
   const hc = el('div', { class: 'card hwcard' }, el('div', { class: 'hwh' }, el('h3', { text: t('hwT') }), hw.week && items.length ? el('span', { class: 'due', text: t('hwFor', hw.week) }) : null));
   if (!items.length) hc.append(el('p', { class: 'small muted', style: 'margin:8px 0 0', text: t('hwNone') }));
   for (const it of items) {
-    const on = !!hwDone[it.id], b = el('button', { type: 'button', class: 'task' + (on ? ' done' : ''), 'aria-pressed': String(on) }, el('span', { class: 'box', text: on ? '✓' : '' }), el('span', { class: 'tx', text: it.text }));
+    const on = !!hwDone[it.id], b = el('button', { type: 'button', class: 'task' + (on ? ' done' : ''), 'aria-pressed': String(on) }, el('span', { class: 'box', text: on ? '✓' : '' }), el('span', { class: 'tx', text: hwText(it) }));
     if (!preview) b.addEventListener('click', async () => { hwDone = Object.assign({}, hwDone, { [it.id]: !on }); renderMine(p); try { await setDoc(doc(db, 'hwdone', normEmail(me.email)), { done: hwDone, at: Date.now() }); } catch (e) {} });
     hc.append(b);
   }
@@ -2057,13 +2069,15 @@ function renderFiles() {
     const btn = el('a', { class: 'btn primary minibtn', href: fileUrls[f.id] || '#', target: '_blank', rel: 'noopener', text: fileUrls[f.id] ? t('fileReady') : t('fileOpen') });
     if (!fileUrls[f.id]) btn.addEventListener('click', async e => {
       e.preventDefault(); btn.textContent = t('fileLoading');
+      let w = null; try { w = window.open('', '_blank'); if (w) w.document.write('<p style="font-family:sans-serif;padding:20px">Loading…</p>'); } catch (err) { w = null; }
       try {
         const q = await getDocs(collection(db, 'files', f.id, 'c')); const parts = q.docs.map(d => d.data()).sort((a, b) => a.i - b.i).map(x => x.d).join('');
         const bin = atob(parts), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         fileUrls[f.id] = URL.createObjectURL(new Blob([arr], { type: f.type || 'application/pdf' }));
         btn.href = fileUrls[f.id]; btn.textContent = t('fileReady');
-        const w = window.open(fileUrls[f.id], '_blank'); if (!w) btn.focus();
-      } catch (err) { btn.textContent = t('fileFail'); }
+        const dl = el('a', { class: 'linkbtn', href: fileUrls[f.id], download: f.name || 'file.pdf', text: t('fileDl') }); btn.after(dl);
+        if (w && !w.closed) w.location.href = fileUrls[f.id]; else location.href = fileUrls[f.id];
+      } catch (err) { btn.textContent = t('fileFail'); if (w) w.close(); }
     });
     row.append(btn);
     if (owner) row.append(delBtn(async () => { try { const q = await getDocs(collection(db, 'files', f.id, 'c')); for (const d of q.docs) await deleteDoc(d.ref); await deleteDoc(doc(db, 'files', f.id)); } catch (err) { setStatus(t('saveFail')); } }));

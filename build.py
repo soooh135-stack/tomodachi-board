@@ -21,6 +21,7 @@ home = f'''  <section id="tab-materials" hidden>
     <div id="mat-home">
       <h2 data-t="matTitle">자료실</h2>
       <p class="muted small" style="margin-top:0" data-t="matLead"></p>
+      <div class="confid"><b data-t="confT"></b><span data-t="confB"></span></div>
       <div class="matsec"><h3 data-t="mBase"></h3><div id="files-list"></div>
         <form id="up-form" class="inline owner-only" hidden>
           <label class="f"><span data-t="upTitle"></span><input type="file" id="up-file" accept="application/pdf,image/*" required></label>

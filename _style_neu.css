@@ -260,4 +260,7 @@ body.appr .topright{flex-direction:row;justify-content:space-between;align-items
 .apprview .duo{margin-top:0}
 #mine>.duo:last-child .halfcard,.apprview .duo:last-child .halfcard{min-height:0}
 @media (max-width:360px){.duo{grid-template-columns:1fr}}
+.confid{border-radius:var(--r-sm);box-shadow:var(--press);padding:12px 14px;margin:14px 0 4px;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
+.confid b{color:var(--lav-ink);font-size:13px}
+.confid span{color:var(--ink-2)}
 </style>
